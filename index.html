@@ -160,9 +160,6 @@
     .ticket-selected {
       animation: ticketSelectPop 0.2s ease-out forwards;
     }
-    .animate-evolve-pop {
-      animation: evolveStepPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
 
     /* 승격 직전 서스펜스 떨림 */
     @keyframes suspenseShake {
@@ -558,7 +555,13 @@
 
           <!-- 라스트원상 편집 -->
           <div class="pt-2 border-t border-navy-800 space-y-2.5">
-            <span class="inline-block px-2 py-0.5 rounded bg-neon-coral/20 text-neon-coral text-[10px] font-black">라스트원상 설정</span>
+            <div class="flex items-center justify-between">
+              <span class="inline-block px-2 py-0.5 rounded bg-neon-coral/20 text-neon-coral text-[10px] font-black">라스트원상 설정</span>
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
+                <input id="edit-lastone-keep-inbox" type="checkbox" class="accent-emerald-400" checked />
+                보관함 저장
+              </label>
+            </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-400 mb-1">라스트원상 경품명</label>
               <input id="edit-lastone-name" type="text" class="w-full bg-navy-950 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-neon-coral" placeholder="예: 스페셜 컬러 ver. 피규어" />
@@ -761,7 +764,7 @@
 
   <script>
     /*************************************************************************
-     * 1. 사운드 엔진 (Web Audio API - 묵직한 저음 중심 합성)
+     * 1. 사운드 엔진 (Web Audio API - UI 클릭음 & 묵직한 저음 중심 합성)
      *************************************************************************/
     const SoundEngine = (() => {
       let ctx = null;
@@ -785,6 +788,29 @@
           if (!val) this.stopBGM();
         },
         isEnabled() { return enabled; },
+
+        // 기본 UI 버튼/탭/체크박스 클릭 효과음 (경쾌하고 짧은 톡! 소리)
+        playUiClick() {
+          if (!enabled) return;
+          ensureContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(760, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.05);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        },
 
         // 상위상/라스트원상 당첨 후 흐르는 신나는 루프 BGM
         startHighTierBGM(isLastOne = false) {
@@ -1116,6 +1142,14 @@
       };
     })();
 
+    // 전역 UI 버튼 클릭 효과음 리스너 (기본 UI 상태의 모든 버튼·라벨·체크박스 클릭 시 소리 출력)
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, label, select, input[type="checkbox"]');
+      if (!target) return;
+      if (target.disabled) return;
+      SoundEngine.playUiClick();
+    }, true);
+
     // 진동 헬퍼
     function triggerVibrate(pattern) {
       if (navigator.vibrate) {
@@ -1228,15 +1262,16 @@
           grade: '라스트원상',
           name: '스페셜 컬러 ver. 마스터 피규어',
           image: '',
-          giftImage: ''
+          giftImage: '',
+          keepInInbox: true
         },
         tiers: [
-          { id: 't_a', grade: 'A상', name: '마스터피스 메인 피규어', qty: 1, highlight: true, image: '', giftImage: '' },
-          { id: 't_b', grade: 'B상', name: '스페셜 흉상 피규어', qty: 2, highlight: true, image: '', giftImage: '' },
-          { id: 't_c', grade: 'C상', name: '오리지널 빅 아크릴 스탠드', qty: 2, highlight: true, image: '', giftImage: '' },
-          { id: 't_d', grade: 'D상', name: '캐릭터 머그컵 컬렉션', qty: 5, highlight: false, image: '', giftImage: '' },
-          { id: 't_e', grade: 'E상', name: '마이크로파이버 타월', qty: 8, highlight: false, image: '', giftImage: '' },
-          { id: 't_f', grade: 'F상', name: '러버 키링 & 스트랩', qty: 12, highlight: false, image: '', giftImage: '' },
+          { id: 't_a', grade: 'A상', name: '마스터피스 메인 피규어', qty: 1, highlight: true, keepInInbox: true, image: '', giftImage: '' },
+          { id: 't_b', grade: 'B상', name: '스페셜 흉상 피규어', qty: 2, highlight: true, keepInInbox: true, image: '', giftImage: '' },
+          { id: 't_c', grade: 'C상', name: '오리지널 빅 아크릴 스탠드', qty: 2, highlight: true, keepInInbox: true, image: '', giftImage: '' },
+          { id: 't_d', grade: 'D상', name: '캐릭터 머그컵 컬렉션', qty: 5, highlight: false, keepInInbox: true, image: '', giftImage: '' },
+          { id: 't_e', grade: 'E상', name: '마이크로파이버 타월', qty: 8, highlight: false, keepInInbox: true, image: '', giftImage: '' },
+          { id: 't_f', grade: 'F상', name: '러버 키링 & 스트랩', qty: 12, highlight: false, keepInInbox: true, image: '', giftImage: '' },
         ],
         deck: [],
         history: [],
@@ -1255,6 +1290,7 @@
             grade: tier.grade,
             name: tier.name,
             highlight: !!tier.highlight,
+            keepInInbox: tier.keepInInbox !== false,
             image: tier.image || '',
             giftImage: tier.giftImage || ''
           });
@@ -1939,6 +1975,7 @@
           name: setObj.lastOne?.name || '스페셜 라스트원 경품',
           highlight: true,
           isLastOne: true,
+          keepInInbox: setObj.lastOne?.keepInInbox !== false,
           image: setObj.lastOne?.image || '',
           giftImage: setObj.lastOne?.giftImage || ''
         };
@@ -2085,22 +2122,34 @@
         time: timeStr
       });
 
-      // 보관함에도 저장 (새 통을 열어도 유지되어 기프티콘/바코드 확인 가능)
-      if (!Array.isArray(state.inbox)) state.inbox = [];
-      state.inbox.unshift({
-        id: 'inb_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-        setName: setObj.name,
-        ticketNo: ticket.ticketNo,
-        tierId: ticket.tierId || '',
-        grade: ticket.grade,
-        name: ticket.name,
-        highlight: !!ticket.highlight,
-        isLastOne: !!ticket.isLastOne,
-        image: ticket.image || '',
-        giftImage: ticket.giftImage || '',
-        date: dateStr,
-        used: false
-      });
+      // 설정에서 '보관함 저장'이 켜진 등급만 보관함에 추가 (꽝 등 제외 가능)
+      let shouldKeep = ticket.keepInInbox !== false;
+      if (ticket.isLastOne && setObj.lastOne && setObj.lastOne.keepInInbox === false) {
+        shouldKeep = false;
+      } else if (!ticket.isLastOne && ticket.tierId) {
+        const matchedTier = setObj.tiers.find(t => t.id === ticket.tierId);
+        if (matchedTier && matchedTier.keepInInbox === false) {
+          shouldKeep = false;
+        }
+      }
+
+      if (shouldKeep) {
+        if (!Array.isArray(state.inbox)) state.inbox = [];
+        state.inbox.unshift({
+          id: 'inb_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+          setName: setObj.name,
+          ticketNo: ticket.ticketNo,
+          tierId: ticket.tierId || '',
+          grade: ticket.grade,
+          name: ticket.name,
+          highlight: !!ticket.highlight,
+          isLastOne: !!ticket.isLastOne,
+          image: ticket.image || '',
+          giftImage: ticket.giftImage || '',
+          date: dateStr,
+          used: false
+        });
+      }
 
       saveState();
       updateInboxBadge();
@@ -2221,8 +2270,6 @@
           imgWrap.innerHTML = `<span class="text-3xl font-black ${finalStyle.text}">${escapeHtml(ticket.grade)}</span>`;
         }
 
-        cardBody.className = `w-full rounded-3xl p-5 border-2 bg-navy-900/95 shadow-2xl flex flex-col items-center gap-3 animate-reveal ${finalStyle.border}`;
-        cardBody.style.boxShadow = finalStyle.shadow;
         cardBody.className = `w-full rounded-3xl p-5 border-2 border-[#FF7B1A] bg-gradient-to-b from-[#FF7B1A]/30 via-navy-900/95 to-navy-950/95 shadow-2xl flex flex-col items-center gap-3 animate-reveal`;
         cardBody.style.boxShadow = isHigh ? finalStyle.shadow : '0 0 32px rgba(255, 123, 26, 0.55)';
 
@@ -2479,6 +2526,7 @@
 
       document.getElementById('edit-lastone-name').value = active.lastOne?.name || '';
       document.getElementById('edit-lastone-url').value = active.lastOne?.image || '';
+      document.getElementById('edit-lastone-keep-inbox').checked = active.lastOne?.keepInInbox !== false;
       const loPrev = document.getElementById('edit-lastone-preview');
       loPrev.innerHTML = active.lastOne?.image
         ? `<img src="${escapeHtml(active.lastOne.image)}" alt="미리보기" class="w-full h-full object-cover" />`
@@ -2494,12 +2542,12 @@
 
       const container = document.getElementById('edit-tiers-container');
       container.innerHTML = active.tiers.map((tier, idx) => `
-        <div class="tier-edit-row rounded-xl bg-navy-950 border border-navy-800 p-3 space-y-2.5" data-tier-id="${escapeHtml(tier.id)}">
-          <div class="flex items-center gap-2">
-            <input type="text" class="tier-grade w-16 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs font-black text-gold-400 outline-none" value="${escapeHtml(tier.grade)}" placeholder="등급" />
-            <input type="text" class="tier-name flex-1 bg-navy-900 border border-navy-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" value="${escapeHtml(tier.name)}" placeholder="경품명" />
-            <input type="number" min="0" class="tier-qty w-14 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs font-black text-center text-white outline-none" value="${parseInt(tier.qty, 10) || 0}" />
-            <button type="button" class="btn-del-tier px-2 py-1.5 rounded-lg bg-neon-coral/15 text-neon-coral text-xs font-bold active:scale-95 transition" data-idx="${idx}">삭제</button>
+        <div class="tier-edit-row rounded-xl bg-navy-950 border border-navy-800 p-3 space-y-2.5 overflow-hidden" data-tier-id="${escapeHtml(tier.id)}">
+          <div class="flex items-center gap-1.5 w-full min-w-0">
+            <input type="text" class="tier-grade w-14 flex-shrink-0 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs font-black text-gold-400 outline-none" value="${escapeHtml(tier.grade)}" placeholder="등급" />
+            <input type="text" class="tier-name flex-1 min-w-0 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none" value="${escapeHtml(tier.name)}" placeholder="경품명" />
+            <input type="number" min="0" class="tier-qty w-12 flex-shrink-0 bg-navy-900 border border-navy-700 rounded-lg px-1.5 py-1.5 text-xs font-black text-center text-white outline-none" value="${parseInt(tier.qty, 10) || 0}" />
+            <button type="button" class="btn-del-tier flex-shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg bg-neon-coral/15 text-neon-coral text-xs font-bold active:scale-95 transition" data-idx="${idx}">삭제</button>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1 border-t border-navy-800/70">
             <div class="flex items-center gap-2">
@@ -2519,10 +2567,16 @@
                 <input type="hidden" class="tier-image" value="${escapeHtml(tier.image || '')}" />
               </div>
             </div>
-            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer flex-shrink-0">
-              <input type="checkbox" class="tier-highlight accent-gold-400" ${tier.highlight ? 'checked' : ''} />
-              상위상 강조
-            </label>
+            <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer">
+                <input type="checkbox" class="tier-highlight accent-gold-400" ${tier.highlight ? 'checked' : ''} />
+                상위상 강조
+              </label>
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
+                <input type="checkbox" class="tier-keep-inbox accent-emerald-400" ${tier.keepInInbox !== false ? 'checked' : ''} />
+                보관함 저장
+              </label>
+            </div>
           </div>
           <!-- 당첨 시 보관함에서만 공개되는 기프티콘/바코드 사진 -->
           <div class="flex items-center gap-2 pt-1.5 border-t border-navy-800/70">
@@ -2649,6 +2703,7 @@
         name: '새 경품',
         qty: 1,
         highlight: false,
+        keepInInbox: true,
         image: ''
       });
       renderSettings();
@@ -2689,7 +2744,8 @@
         grade: '라스트원상',
         name: document.getElementById('edit-lastone-name').value.trim() || '스페셜 라스트원 경품',
         image: document.getElementById('edit-lastone-url').value.trim(),
-        giftImage: document.getElementById('edit-lastone-gift-url').value.trim()
+        giftImage: document.getElementById('edit-lastone-gift-url').value.trim(),
+        keepInInbox: document.getElementById('edit-lastone-keep-inbox').checked
       };
 
       const rows = document.querySelectorAll('#edit-tiers-container .tier-edit-row');
@@ -2701,6 +2757,7 @@
           name: row.querySelector('.tier-name').value.trim() || '경품',
           qty: Math.max(0, parseInt(row.querySelector('.tier-qty').value, 10) || 0),
           highlight: row.querySelector('.tier-highlight').checked,
+          keepInInbox: row.querySelector('.tier-keep-inbox').checked,
           image: row.querySelector('.tier-image').value.trim(),
           giftImage: row.querySelector('.tier-gift-image').value.trim()
         });
