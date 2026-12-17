@@ -260,7 +260,7 @@
     </header>
 
     <!-- 메인 콘텐츠 영역 (스크롤 가능) -->
-    <main class="flex-1 overflow-y-auto no-scrollbar relative pb-20">
+    <main class="flex-1 overflow-y-auto no-scrollbar relative">
 
       <!-- ================= 탭 1: 현황판 ================= -->
       <section id="tab-board" class="p-4 space-y-4">
@@ -332,20 +332,19 @@
       </section>
 
       <!-- ================= 탭 2: 뽑기(개봉) ================= -->
-      <section id="tab-draw" class="hidden p-4 min-h-full flex flex-col">
-        <!-- 뽑기 준비 화면 (장수 선택 + 직접 뽑기 판) -->
-        <div id="draw-setup-view" class="space-y-4 py-2">
-          <div class="text-center space-y-1">
+      <section id="tab-draw" class="hidden px-4 pt-3 pb-2.5 h-full flex flex-col">
+        <!-- 뽑기 준비 화면 (장수 선택 + 직접 뽑기 판 확장) -->
+        <div id="draw-setup-view" class="flex-1 flex flex-col gap-2.5 min-h-0">
+          <div class="text-center space-y-1 flex-shrink-0">
             <span class="inline-block px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-neon-blue text-xs font-bold">
               남은 티켓: <span id="draw-remaining-count" class="text-gold-400">30</span>장
             </span>
-            <h2 class="text-xl font-black text-white tracking-tight">뽑을 티켓을 직접 골라보세요!</h2>
-            <p class="text-[11px] text-slate-400">장수를 정한 뒤 아래 판에서 원하는 번호를 탭해 선택하세요.</p>
+            <h2 class="text-lg font-black text-white tracking-tight">뽑을 티켓을 직접 골라보세요!</h2>
           </div>
 
           <!-- 장수 선택 컨트롤: 1장 뽑기 / 직접 N장 입력 -->
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-mode-single" type="button" class="py-3 px-3 rounded-2xl bg-gold-500/15 border-2 border-gold-400 flex items-center justify-between transition active:scale-[0.98]">
+          <div class="grid grid-cols-2 gap-2 flex-shrink-0">
+            <button id="btn-mode-single" type="button" class="py-2.5 px-3 rounded-2xl bg-gold-500/15 border-2 border-gold-400 flex items-center justify-between transition active:scale-[0.98]">
               <div class="text-left">
                 <div class="text-sm font-black text-white">1장 뽑기</div>
                 <div class="text-[10px] text-slate-400">단 한 장 승부</div>
@@ -368,287 +367,223 @@
             </div>
           </div>
 
-          <!-- 직접 고르는 쿠지 뽑기 판 -->
-          <div class="rounded-2xl bg-navy-900 border border-navy-800 p-3 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-black text-white">쿠지 뽑기 판</span>
-                <span id="board-grid-label" class="text-[10px] font-bold text-slate-400"></span>
-                <span id="board-pick-status" class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-black">0 / 1장 선택됨</span>
+          <!-- 직접 고르는 쿠지 뽑기 판 (남은 세로 공간 전체 확장) -->
+          <div class="flex-1 min-h-0 flex flex-col rounded-2xl bg-navy-900 border border-navy-800 p-3 space-y-2">
+            <div class="flex items-center justify-between flex-shrink-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-black text-white whitespace-nowrap">쿠지 뽑기 판</span>
+                <span id="board-grid-label" class="text-[10px] font-bold text-slate-400 whitespace-nowrap"></span>
+                <span id="board-pick-status" class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-black whitespace-nowrap">0 / 1장 선택됨</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button id="btn-pick-random" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-neon-blue active:scale-95 transition">
-                  랜덤 선택
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button id="btn-pick-random" type="button" class="px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-neon-blue active:scale-95 transition whitespace-nowrap">
+                  랜덤
                 </button>
-                <button id="btn-pick-clear" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition">
-                  선택 해제
+                <button id="btn-pick-clear" type="button" class="px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition whitespace-nowrap">
+                  해제
                 </button>
               </div>
             </div>
 
-            <div id="draw-ticket-grid" class="grid grid-cols-5 gap-2 max-h-60 overflow-y-auto no-scrollbar p-1">
+            <div id="draw-ticket-grid" class="flex-1 min-h-0 grid grid-cols-5 gap-2 overflow-y-auto no-scrollbar p-1 content-start">
               <!-- JS로 남은 티켓 번호 버튼 렌더링 -->
             </div>
           </div>
 
-          <!-- 뽑기 시작 버튼 -->
-          <button id="btn-start-draw" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-neon-coral text-navy-950 font-black text-lg shadow-xl shadow-gold-500/20 active:scale-[0.98] transition">
-            선택한 티켓 뜯으러 가기!
-          </button>
-
           <!-- 남은 장수 0일 때 안내 -->
-          <div id="draw-empty-alert" class="hidden rounded-2xl bg-navy-900 border border-neon-coral/40 p-4 text-center space-y-2">
-            <p class="text-sm font-bold text-neon-coral">이 통의 모든 쿠지가 소진되었습니다!</p>
+          <div id="draw-empty-alert" class="hidden flex-shrink-0 rounded-2xl bg-navy-900 border border-neon-coral/40 p-3 text-center space-y-2">
+            <p class="text-xs font-bold text-neon-coral">이 통의 모든 쿠지가 소진되었습니다!</p>
             <button id="btn-draw-quick-reset" type="button" class="px-4 py-2 rounded-xl bg-neon-coral text-white text-xs font-black active:scale-95 transition">
               새 통 열기 (초기화)
             </button>
           </div>
+
+          <!-- 뽑기 시작 버튼 (하단 메뉴창 바로 위 고정 배치) -->
+          <button id="btn-start-draw" type="button" class="flex-shrink-0 w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-neon-coral text-navy-950 font-black text-base shadow-xl shadow-gold-500/20 active:scale-[0.98] transition mt-auto">
+            선택한 티켓 뜯으러 가기!
+          </button>
         </div>
 
-        <!-- 티켓 개봉(드래그/스와이프) 화면 -->
-        <div id="draw-active-view" class="hidden flex-1 flex flex-col justify-between py-2">
-          <!-- 상단 진행 표시 -->
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-black">
-                티켓 <span id="ticket-progress-current">1</span> / <span id="ticket-progress-total">1</span>
-              </span>
-              <span id="ticket-serial" class="text-[11px] font-mono text-slate-400">No. 001</span>
-            </div>
+        <!-- 티켓 개봉(드래그 뜯기) 진행 화면 -->
+        <div id="draw-active-view" class="hidden flex-1 flex flex-col items-center justify-between py-2 gap-3 min-h-0">
+          <div class="w-full flex items-center justify-between flex-shrink-0">
+            <span class="px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-xs font-bold text-slate-300">
+              티켓 <span id="ticket-progress-current" class="text-gold-400">1</span> / <span id="ticket-progress-total">1</span>
+            </span>
             <div class="flex items-center gap-1.5">
-              <button id="btn-home-from-draw" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-orange-300 active:scale-95 transition">
+              <button id="btn-skip-all" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-neon-blue active:scale-95 transition">
+                일괄 개봉
+              </button>
+              <button id="btn-home-from-draw" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-300 active:scale-95 transition">
                 홈으로
               </button>
-              <button id="btn-skip-all" type="button" class="px-3 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-300 active:scale-95 transition">
-                결과 모아보기
+            </div>
+          </div>
+
+          <div class="w-full flex-1 flex flex-col items-center justify-center gap-4 min-h-0">
+            <p class="text-xs font-bold text-gold-400 animate-pulse">아래 손잡이를 오른쪽 끝까지 밀어 뜯어보세요! 👉</p>
+
+            <!-- 티켓 스테이지 -->
+            <div id="ticket-stage" class="relative w-full max-w-[340px] h-48 rounded-2xl overflow-hidden shadow-2xl border-2 border-orange-300/80 bg-navy-900 flex items-center justify-center">
+              <!-- 안쪽(뒷면) 티켓 내용 -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-navy-800 to-navy-950 p-4 text-center">
+                <span class="text-[10px] font-mono text-slate-400" id="ticket-serial">No. 001</span>
+                <span class="text-3xl font-black text-gold-400 mt-1">?</span>
+                <span class="text-xs text-slate-300 font-bold mt-1">두근두근 개봉 중...</span>
+              </div>
+
+              <!-- 앞면 주황색 커버 (좌→우로 뜯겨나감) -->
+              <div id="ticket-full-cover" class="absolute inset-0 ticket-pattern flex flex-col items-center justify-center text-white p-4">
+                <div class="text-xs font-black tracking-widest opacity-90 mb-1">🐼 IMBAO KUJI</div>
+                <div id="ticket-cover-set" class="text-[11px] font-bold bg-black/20 px-2.5 py-0.5 rounded-full mb-2">임바오 에디션</div>
+                <div class="px-4 py-1.5 rounded-xl bg-white/95 text-[#EA580C] font-black text-2xl shadow-lg">
+                  No. <span id="ticket-cover-no">01</span>
+                </div>
+                <div class="mt-3 text-[10px] font-bold opacity-85">◀── 오른쪽으로 드래그하여 개봉 ──▶</div>
+              </div>
+
+              <!-- 뜯어지며 말리는 3D 종이 롤 -->
+              <div id="ticket-curl-flap" class="hidden absolute top-0 bottom-0 ticket-curl-flap z-10"></div>
+
+              <!-- 드래그 핸들 -->
+              <button id="tear-handle" type="button" aria-label="밀어서 뜯기" class="absolute top-1/2 -translate-y-1/2 left-0 z-20 w-12 h-24 rounded-r-2xl bg-gradient-to-b from-gold-400 to-amber-500 border-2 border-white shadow-xl flex flex-col items-center justify-center text-navy-950 cursor-grab active:cursor-grabbing animate-nudge touch-none">
+                <span class="text-lg font-black leading-none">»</span>
+                <span class="text-[9px] font-black mt-0.5">밀기</span>
               </button>
             </div>
           </div>
-
-          <!-- 티켓 개봉 스테이지 -->
-          <div class="flex-1 flex flex-col items-center justify-center my-4">
-            <div class="text-xs font-bold text-orange-300 mb-3">
-              👉 왼쪽 바를 오른쪽으로 쭉 밀어 개봉하세요!
-            </div>
-
-            <div id="ticket-stage" class="relative w-full max-w-[340px] h-[210px] rounded-2xl overflow-hidden border-2 border-gold-400/70 bg-navy-900 shadow-2xl select-none touch-none" style="perspective: 900px;">
-              <!-- 티켓 내부 배경 (벗겨졌을 때 보이는 안쪽) -->
-              <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-navy-900 via-navy-950 to-navy-900">
-                <div class="text-5xl font-black tracking-widest text-white/10">OPEN!</div>
-                <p class="text-xs text-slate-400 mt-1">계속 밀어서 결과를 확인하세요</p>
-              </div>
-
-              <!-- 단일 통째 주황색 티켓 커버 (중앙 갈라짐 없음) -->
-              <div id="ticket-full-cover" class="ticket-pattern absolute inset-0 rounded-2xl border-2 border-white/90 flex flex-col justify-between p-4 shadow-inner" style="clip-path: inset(0 0 0 0%);">
-                <div class="flex items-center justify-between">
-                  <span class="px-2.5 py-0.5 rounded-full bg-white text-[#EA580C] text-[11px] font-black shadow-sm">임바오 쿠지</span>
-                  <span id="ticket-cover-set" class="text-[11px] font-bold text-white/95 drop-shadow">임바오 에디션</span>
-                </div>
-
-                <div class="flex items-center justify-center">
-                  <div class="px-4 py-2 rounded-2xl bg-white/95 shadow-lg flex items-center gap-2.5 border border-orange-200">
-                    <span class="text-3xl leading-none">🐼</span>
-                    <div class="text-left leading-tight">
-                      <div class="text-base font-black text-[#EA580C]">임바오 쿠지</div>
-                      <div class="text-[9px] font-black tracking-wider text-sky-600">IMBAO KUJI EDITION</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between bg-white/95 rounded-xl px-3 py-1.5 shadow-sm">
-                  <div class="flex items-center gap-2">
-                    <span class="w-5 h-5 rounded-full bg-sky-500 text-white text-[10px] font-black flex items-center justify-center">➜</span>
-                    <div class="mini-barcode w-14 h-4 rounded-sm opacity-80"></div>
-                  </div>
-                  <span class="text-[11px] font-black text-[#EA580C]">NO. <span id="ticket-cover-no">01</span></span>
-                </div>
-              </div>
-
-              <!-- 뜯어지며 말려 올라가는 3D 롤(Curl) 뒷면 -->
-              <div id="ticket-curl-flap" class="ticket-curl-flap hidden absolute top-0 bottom-0 z-20"></div>
-
-              <!-- 좌측 전체 -> 우측으로 밀어 여는 슬라이드 핸들 -->
-              <div id="tear-handle" class="absolute top-0 bottom-0 left-0 w-9 z-30 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center bg-gradient-to-b from-white via-orange-100 to-white border-r-2 border-orange-500 shadow-[4px_0_18px_rgba(255,140,36,0.85)] rounded-l-xl">
-                <div class="w-1 h-7 rounded-full bg-orange-400/80 mb-1.5"></div>
-                <span class="text-orange-600 text-sm font-black animate-nudge">▶</span>
-                <div class="w-1 h-7 rounded-full bg-orange-400/80 mt-1.5"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="text-center text-[11px] text-slate-500">
-            오른쪽 끝까지 쭉 밀면 호쾌하게 개봉됩니다!
-          </div>
         </div>
 
-        <!-- 결과 요약 화면 -->
-        <div id="draw-summary-view" class="hidden space-y-4 py-2">
-          <div class="text-center space-y-1">
-            <span class="inline-block px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 text-xs font-black">이번 회차 개봉 완료</span>
-            <h2 class="text-xl font-black text-white">뽑기 결과 요약</h2>
+        <!-- 결과 모아보기 화면 -->
+        <div id="draw-summary-view" class="hidden flex-1 flex flex-col gap-3 min-h-0">
+          <div class="text-center flex-shrink-0">
+            <span class="inline-block px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 text-xs font-black mb-1">개봉 완료!</span>
+            <h2 class="text-lg font-black text-white">이번 회차 당첨 결과</h2>
           </div>
 
-          <div id="summary-results-grid" class="grid grid-cols-2 gap-2.5">
+          <div id="summary-results-grid" class="flex-1 min-h-0 grid grid-cols-2 gap-2.5 overflow-y-auto no-scrollbar p-1 content-start">
             <!-- JS로 렌더링 -->
           </div>
 
-          <div class="flex gap-2 pt-2">
-            <button id="btn-summary-to-board" type="button" class="flex-1 py-3.5 rounded-2xl bg-navy-800 border border-navy-700 text-white text-sm font-bold active:scale-95 transition">
-              현황판 보기
+          <div class="grid grid-cols-2 gap-2 flex-shrink-0">
+            <button id="btn-summary-to-board" type="button" class="py-3 rounded-2xl bg-navy-800 border border-navy-700 text-white text-sm font-black active:scale-95 transition">
+              현황판으로
             </button>
-            <button id="btn-summary-draw-again" type="button" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 to-neon-coral text-navy-950 text-sm font-black active:scale-95 transition">
-              다시 뽑기
+            <button id="btn-summary-draw-again" type="button" class="py-3 rounded-2xl bg-gradient-to-r from-gold-400 to-neon-coral text-navy-950 text-sm font-black active:scale-95 transition">
+              한 번 더 뽑기
             </button>
           </div>
         </div>
       </section>
 
-      <!-- ================= 탭 3: 설정(커스텀) ================= -->
-      <section id="tab-settings" class="hidden p-4 space-y-4">
-        <!-- 세트 선택 및 관리 -->
-        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-black text-white">쿠지 세트 관리</h2>
-            <button id="btn-new-set" type="button" class="px-3 py-1.5 rounded-xl bg-neon-blue/15 border border-neon-blue/40 text-neon-blue text-xs font-bold active:scale-95 transition">
-              + 새 세트 추가
-            </button>
-          </div>
-
-          <div class="flex gap-2">
-            <select id="settings-set-select" class="flex-1 bg-navy-950 border border-navy-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-neon-blue">
-              <!-- JS로 옵션 렌더링 -->
-            </select>
-            <button id="btn-delete-set" type="button" class="px-3 py-2.5 rounded-xl bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-xs font-bold active:scale-95 transition">
-              삭제
-            </button>
-          </div>
-        </div>
-
-        <!-- 현재 세트 기본 정보 편집 -->
-        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
-          <h3 class="text-sm font-black text-white">세트 기본 정보</h3>
-
-          <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">세트 이름</label>
-            <input id="edit-set-name" type="text" class="w-full bg-navy-950 border border-navy-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-gold-400" placeholder="예: 프리미엄 피규어 에디션" />
-          </div>
-
-          <!-- 뽑기 판 크기 설정 (세로 × 가로) -->
-          <div class="pt-2 border-t border-navy-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="text-[11px] font-bold text-slate-300">뽑기 판 크기 (세로 × 가로)</label>
-              <span id="edit-grid-total-label" class="px-2 py-0.5 rounded-full bg-neon-blue/15 text-neon-blue text-[10px] font-black">총 30장</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="flex-1 flex items-center gap-1.5 bg-navy-950 border border-navy-700 rounded-xl px-2.5 py-1.5">
-                <span class="text-[11px] font-bold text-slate-400">세로</span>
-                <input id="edit-board-rows" type="number" min="1" max="30" inputmode="numeric" class="w-full bg-transparent text-center text-sm font-black text-white outline-none" value="6" />
-              </div>
-              <span class="text-sm font-black text-slate-500">×</span>
-              <div class="flex-1 flex items-center gap-1.5 bg-navy-950 border border-navy-700 rounded-xl px-2.5 py-1.5">
-                <span class="text-[11px] font-bold text-slate-400">가로</span>
-                <input id="edit-board-cols" type="number" min="1" max="10" inputmode="numeric" class="w-full bg-transparent text-center text-sm font-black text-white outline-none" value="5" />
-              </div>
-            </div>
-            <p class="text-[10px] text-slate-500">저장 시 등급별 수량 합계가 총 수량과 다르면 최하위 등급으로 자동 맞춰집니다.</p>
-          </div>
-
-          <!-- 라스트원상 편집 -->
-          <div class="pt-2 border-t border-navy-800 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="inline-block px-2 py-0.5 rounded bg-neon-coral/20 text-neon-coral text-[10px] font-black">라스트원상 설정</span>
-              <label class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
-                <input id="edit-lastone-keep-inbox" type="checkbox" class="accent-emerald-400" checked />
-                보관함 저장
-              </label>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">라스트원상 경품명</label>
-              <input id="edit-lastone-name" type="text" class="w-full bg-navy-950 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-neon-coral" placeholder="예: 스페셜 컬러 ver. 피규어" />
-            </div>
-            <div class="flex items-center gap-2">
-              <div id="edit-lastone-preview" class="w-12 h-12 rounded-xl bg-navy-950 border border-navy-700 flex items-center justify-center overflow-hidden flex-shrink-0 text-[10px] text-slate-500">
-                없음
-              </div>
-              <div class="flex-1 space-y-1.5">
-                <input id="edit-lastone-url" type="text" class="w-full bg-navy-950 border border-navy-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-neon-coral" placeholder="현황판 로고 URL 입력 (또는 파일 첨부)" />
-                <label class="inline-block px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-200 cursor-pointer active:scale-95 transition">
-                  📷 로고 사진
-                  <input id="edit-lastone-file" type="file" accept="image/*" class="hidden" />
-                </label>
-              </div>
-            </div>
-            <!-- 라스트원상 기프티콘/바코드 별도 첨부 -->
-            <div class="flex items-center gap-2 pt-1.5 border-t border-navy-800/70">
-              <div id="edit-lastone-gift-preview" class="w-12 h-12 rounded-xl bg-navy-950 border border-emerald-500/40 flex items-center justify-center overflow-hidden flex-shrink-0 text-[9px] text-slate-500 text-center leading-tight">
-                없음
-              </div>
-              <div class="flex-1 space-y-1">
-                <div class="text-[10px] font-bold text-emerald-300">당첨 시 보관함 전용 기프티콘 / 바코드</div>
-                <div class="flex items-center gap-1.5">
-                  <label class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-bold text-emerald-200 cursor-pointer active:scale-95 transition">
-                    🎟️ 바코드 사진
-                    <input id="edit-lastone-gift-file" type="file" accept="image/*" class="hidden" />
-                  </label>
-                  <button id="btn-clear-lastone-gift" type="button" class="hidden px-2 py-1 rounded-lg bg-navy-900 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition">
-                    삭제
-                  </button>
-                </div>
-                <input id="edit-lastone-gift-url" type="hidden" value="" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 등급 목록 편집 -->
-        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-black text-white">등급 및 경품 구성</h3>
-            <button id="btn-add-tier" type="button" class="px-3 py-1.5 rounded-xl bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-bold active:scale-95 transition">
-              + 등급 추가
-            </button>
-          </div>
-
-          <div id="edit-tiers-container" class="space-y-3">
-            <!-- JS로 렌더링 -->
-          </div>
-        </div>
-
-        <!-- 저장 및 적용 버튼 -->
-        <button id="btn-save-settings" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-neon-blue to-gold-400 text-navy-950 font-black text-base shadow-xl active:scale-[0.98] transition">
-          저장하고 새 통으로 적용하기
-        </button>
-      </section>
-
-      <!-- ================= 탭 4: 보관함 (당첨 경품 & 기프티콘 바코드) ================= -->
+      <!-- ================= 탭 3: 보관함 ================= -->
       <section id="tab-inbox" class="hidden p-4 space-y-4">
-        <div class="rounded-2xl bg-gradient-to-br from-navy-800 to-navy-900 border border-navy-700 p-4 flex items-center justify-between gap-2 shadow-lg">
-          <div>
-            <span class="inline-block px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-bold mb-1">당첨 경품 / 기프티콘</span>
-            <h2 class="text-lg font-black text-white leading-tight">내 보관함</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">항목을 탭하면 바코드·이미지가 크게 열립니다.</p>
+        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-black text-white">당첨 보관함</h2>
+              <p class="text-[11px] text-slate-400">총 <span id="inbox-total-count" class="text-gold-400 font-bold">0</span>건 보관 중</p>
+            </div>
+            <button id="btn-clear-used-inbox" type="button" class="px-2.5 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-300 active:scale-95 transition">
+              사용완료 비우기
+            </button>
           </div>
-          <div class="text-right flex-shrink-0">
-            <div id="inbox-total-count" class="text-2xl font-black text-gold-400 leading-none">0</div>
-            <div class="text-[10px] text-slate-400 font-bold mt-1">보관 중</div>
-          </div>
-        </div>
-
-        <!-- 필터 및 전체 정리 -->
-        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <button type="button" data-inbox-filter="all" class="inbox-filter-btn px-3 py-1.5 rounded-xl bg-gold-500/20 border border-gold-400 text-gold-400 text-xs font-black transition">전체</button>
-            <button type="button" data-inbox-filter="unused" class="inbox-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-slate-300 text-xs font-bold transition">미사용</button>
+            <button type="button" data-inbox-filter="unused" class="inbox-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-slate-300 text-xs font-bold transition">사용가능</button>
             <button type="button" data-inbox-filter="used" class="inbox-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-slate-300 text-xs font-bold transition">사용완료</button>
           </div>
-          <button id="btn-clear-used-inbox" type="button" class="px-2.5 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-400 active:scale-95 transition">
-            사용완료 비우기
-          </button>
         </div>
 
         <div id="inbox-list" class="space-y-2.5">
           <!-- JS로 렌더링 -->
         </div>
+      </section>
+
+      <!-- ================= 탭 4: 설정(커스텀) ================= -->
+      <section id="tab-settings" class="hidden p-4 space-y-4">
+        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-black text-white">세트 관리</h2>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-new-set" type="button" class="px-2.5 py-1.5 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-400 text-xs font-black active:scale-95 transition">+ 새 세트</button>
+              <button id="btn-delete-set" type="button" class="px-2.5 py-1.5 rounded-xl bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-xs font-bold active:scale-95 transition">삭제</button>
+            </div>
+          </div>
+
+          <select id="settings-set-select" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400"></select>
+
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-slate-400">세트 이름</label>
+            <input id="edit-set-name" type="text" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="예: 임바오 에디션" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-bold text-slate-400">뽑기 판 크기 (세로 × 가로)</label>
+              <span id="edit-grid-total-label" class="text-[11px] font-black text-gold-400">총 30장</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="edit-board-rows" type="number" min="1" max="30" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="세로 줄 수" />
+              <input id="edit-board-cols" type="number" min="1" max="10" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="가로 칸 수" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 라스트원상 설정 -->
+        <div class="rounded-2xl bg-navy-900 border border-neon-coral/40 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-neon-coral">👑 라스트원상 설정</h3>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer">
+              <input id="edit-lastone-keep-inbox" type="checkbox" class="accent-emerald-400" checked />
+              보관함 저장
+            </label>
+          </div>
+          <input id="edit-lastone-name" type="text" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs text-white outline-none focus:border-neon-coral" placeholder="라스트원상 경품 이름" />
+          <div class="flex items-center gap-2">
+            <div id="edit-lastone-preview" class="w-11 h-11 rounded-lg bg-navy-950 border border-navy-700 flex items-center justify-center overflow-hidden flex-shrink-0 text-[9px] text-slate-500">없음</div>
+            <div class="flex items-center gap-1.5">
+              <label class="inline-block px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-slate-200 cursor-pointer active:scale-95 transition">
+                📷 로고 사진
+                <input id="edit-lastone-file" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <input id="edit-lastone-url" type="hidden" />
+          </div>
+          <div class="flex items-center gap-2 pt-1.5 border-t border-navy-800/70">
+            <div id="edit-lastone-gift-preview" class="w-11 h-11 rounded-lg bg-navy-950 border border-emerald-500/40 flex items-center justify-center overflow-hidden flex-shrink-0 text-[9px] text-slate-500">없음</div>
+            <div class="flex-1 space-y-1">
+              <div class="text-[10px] font-bold text-emerald-300">보관함 전용 기프티콘 / 바코드</div>
+              <div class="flex items-center gap-1.5">
+                <label class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-200 cursor-pointer active:scale-95 transition">
+                  🎟️ 바코드 사진
+                  <input id="edit-lastone-gift-file" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btn-clear-lastone-gift" type="button" class="hidden px-2 py-1 rounded-lg bg-navy-950 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition">
+                  삭제
+                </button>
+              </div>
+              <input id="edit-lastone-gift-url" type="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 등급별 경품 구성 -->
+        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">경품 구성</h3>
+            <button id="btn-add-tier" type="button" class="px-3 py-1.5 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-400 text-xs font-black active:scale-95 transition">
+              + 등급 추가
+            </button>
+          </div>
+          <div id="edit-tiers-container" class="space-y-2.5">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+        <button id="btn-save-settings" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-neon-coral text-navy-950 font-black text-base shadow-xl active:scale-[0.98] transition">
+          설정 저장 및 새 통으로 적용
+        </button>
       </section>
     </main>
 
@@ -764,15 +699,21 @@
 
   <script>
     /*************************************************************************
-     * 1. 사운드 엔진 (Web Audio API - UI 클릭음 & 묵직한 저음 중심 합성)
+     * 1. Web Audio API 효과음 / BGM 엔진 & 햅틱 진동 유틸
      *************************************************************************/
+    const triggerVibrate = (pattern) => {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    };
+
     const SoundEngine = (() => {
       let ctx = null;
       let enabled = true;
-      let lastTickTime = 0;
       let bgmTimer = null;
+      let lastTickTime = 0;
 
-      function ensureContext() {
+      function ensureCtx() {
         if (!ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) ctx = new AudioCtx();
@@ -780,383 +721,241 @@
         if (ctx && ctx.state === 'suspended') {
           ctx.resume().catch(() => {});
         }
+        return ctx;
+      }
+
+      function isEnabled() {
+        return enabled;
+      }
+
+      function setEnabled(val) {
+        enabled = !!val;
+        if (!enabled) stopBGM();
+      }
+
+      function playTone(freq, duration = 0.08, type = 'sine', vol = 0.12, slideTo = null) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playClick() {
+        playTone(680, 0.045, 'triangle', 0.09, 420);
+      }
+
+      function playTearTick(progress) {
+        if (!enabled) return;
+        const nowMs = performance.now();
+        if (nowMs - lastTickTime < 55) return;
+        lastTickTime = nowMs;
+        playTone(220 + progress * 380, 0.03, 'square', 0.04, 140);
+      }
+
+      function playTearRip() {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const bufferSize = Math.floor(c.sampleRate * 0.22);
+        const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = c.createBufferSource();
+        noise.buffer = buffer;
+        const filter = c.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        noise.start(now);
+      }
+
+      function playSuspenseCharge(duration = 0.9) {
+        if (!enabled) return;
+        playTone(180, duration, 'sawtooth', 0.055, 620);
+      }
+
+      function playEvolvePulse(ratio = 0.5) {
+        if (!enabled) return;
+        const base = 360 + ratio * 520;
+        playTone(base, 0.16, 'triangle', 0.14, base * 1.45);
+        playTone(base * 1.5, 0.18, 'sine', 0.09, base * 2);
+      }
+
+      function playNormalReveal() {
+        if (!enabled) return;
+        playTone(440, 0.14, 'triangle', 0.12);
+        setTimeout(() => playTone(554, 0.18, 'triangle', 0.12), 90);
+      }
+
+      function playHighTierFanfare(isLastOne = false) {
+        if (!enabled) return;
+        const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playTone(n, 0.26, 'triangle', 0.14), idx * 95);
+        });
+      }
+
+      function startHighTierBGM(isLastOne = false) {
+        stopBGM();
+        if (!enabled) return;
+        const seq = isLastOne ? [523, 659, 784, 1046, 784, 659] : [440, 554, 659, 880];
+        let step = 0;
+        bgmTimer = setInterval(() => {
+          if (!enabled) {
+            stopBGM();
+            return;
+          }
+          playTone(seq[step % seq.length], 0.22, 'sine', 0.05);
+          step++;
+        }, 280);
+      }
+
+      function stopBGM() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
       }
 
       return {
-        setEnabled(val) {
-          enabled = val;
-          if (!val) this.stopBGM();
-        },
-        isEnabled() { return enabled; },
-
-        // 기본 UI 버튼/탭/체크박스 클릭 효과음 (경쾌하고 짧은 톡! 소리)
-        playUiClick() {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(760, now);
-          osc.frequency.exponentialRampToValueAtTime(420, now + 0.05);
-
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.11, now + 0.005);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.065);
-        },
-
-        // 상위상/라스트원상 당첨 후 흐르는 신나는 루프 BGM
-        startHighTierBGM(isLastOne = false) {
-          this.stopBGM();
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const melody = isLastOne
-            ? [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 880, 1046.5]
-            : [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33];
-          const bassLine = [130.81, 130.81, 174.61, 196.0];
-          let step = 0;
-
-          bgmTimer = setInterval(() => {
-            if (!enabled || !ctx) return;
-            const now = ctx.currentTime;
-
-            // 밝고 경쾌한 리드 신스
-            const note = melody[step % melody.length];
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(note, now);
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(0.09, now + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-            osc.connect(g);
-            g.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.22);
-
-            // 통통 튀는 베이스 (2박마다)
-            if (step % 2 === 0) {
-              const bassFreq = bassLine[(step / 2) % bassLine.length];
-              const bOsc = ctx.createOscillator();
-              const bg = ctx.createGain();
-              bOsc.type = 'sine';
-              bOsc.frequency.setValueAtTime(bassFreq, now);
-              bOsc.frequency.exponentialRampToValueAtTime(bassFreq * 0.92, now + 0.18);
-              bg.gain.setValueAtTime(0.14, now);
-              bg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-              bOsc.connect(bg);
-              bg.connect(ctx.destination);
-              bOsc.start(now);
-              bOsc.stop(now + 0.24);
-            }
-            step++;
-          }, 220);
-        },
-
-        stopBGM() {
-          if (bgmTimer) {
-            clearInterval(bgmTimer);
-            bgmTimer = null;
-          }
-        },
-
-        // 티켓을 밀어 뜯는 동안의 종이 마찰/틱 사운드
-        playTearTick(progress = 0) {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-          if (now - lastTickTime < 0.045) return;
-          lastTickTime = now;
-
-          const dur = 0.032;
-          const bufferSize = Math.floor(ctx.sampleRate * dur);
-          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-          }
-
-          const noise = ctx.createBufferSource();
-          noise.buffer = buffer;
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(900 + progress * 1400, now);
-          filter.Q.setValueAtTime(1.1, now);
-
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.08 + progress * 0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-          noise.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          noise.start(now);
-        },
-
-        // 티켓이 완전히 찢어졌을 때의 묵직하면서도 선명한 개봉 타격음
-        playTearRip() {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-
-          // 1) 서브 베이스 킥 (무게감 유지)
-          const sub = ctx.createOscillator();
-          const subGain = ctx.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(140, now);
-          sub.frequency.exponentialRampToValueAtTime(46, now + 0.24);
-          subGain.gain.setValueAtTime(0.45, now);
-          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          sub.connect(subGain);
-          subGain.connect(ctx.destination);
-          sub.start(now);
-          sub.stop(now + 0.3);
-
-          // 2) 두꺼운 종이 찢김 노이즈 버스트 (선명한 중고역 스냅 추가)
-          const dur = 0.2;
-          const bufferSize = Math.floor(ctx.sampleRate * dur);
-          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.3);
-          }
-          const noise = ctx.createBufferSource();
-          noise.buffer = buffer;
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(1400, now);
-          filter.frequency.exponentialRampToValueAtTime(620, now + dur);
-          filter.Q.setValueAtTime(0.7, now);
-
-          const nGain = ctx.createGain();
-          nGain.gain.setValueAtTime(0.32, now);
-          nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-          noise.connect(filter);
-          filter.connect(nGain);
-          nGain.connect(ctx.destination);
-          noise.start(now);
-        },
-
-        // 단계적 진화(승격) 펄스 사운드 (또렷한 베이스 + 선명한 상승 신스 아르페지오)
-        playEvolvePulse(stepRatio) {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-          // 1) 타격감 있는 킥
-          const sub = ctx.createOscillator();
-          const subGain = ctx.createGain();
-          sub.type = 'sine';
-          sub.frequency.setValueAtTime(140 + stepRatio * 55, now);
-          sub.frequency.exponentialRampToValueAtTime(52, now + 0.2);
-          subGain.gain.setValueAtTime(0.28, now);
-          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          sub.connect(subGain);
-          subGain.connect(ctx.destination);
-          sub.start(now);
-          sub.stop(now + 0.24);
-
-          // 2) 상승 신스 펄스 (선명한 3화음 레이어)
-          const baseFreq = 220 + stepRatio * 240;
-          [1, 1.25, 1.5].forEach((mult, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = idx === 0 ? 'sawtooth' : 'triangle';
-            const st = now + idx * 0.032;
-            osc.frequency.setValueAtTime(baseFreq * mult, st);
-            osc.frequency.exponentialRampToValueAtTime(baseFreq * mult * 1.18, st + 0.2);
-
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(2200 + stepRatio * 2200, st);
-
-            gain.gain.setValueAtTime(0.001, st);
-            gain.gain.linearRampToValueAtTime(0.11 + stepRatio * 0.04, st + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, st + 0.3);
-
-            osc.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(st);
-            osc.stop(st + 0.32);
-          });
-        },
-
-        // 강화하듯 승격/실패 직전의 긴장감 충전(서스펜스 라이저) 사운드
-        playSuspenseCharge(durationSec = 0.65) {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-          // 상승 톤 라이저 (필터 개방으로 선명하게)
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(110, now);
-          osc.frequency.exponentialRampToValueAtTime(360, now + durationSec);
-
-          const filter = ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(650, now);
-          filter.frequency.exponentialRampToValueAtTime(3200, now + durationSec);
-
-          gain.gain.setValueAtTime(0.02, now);
-          gain.gain.linearRampToValueAtTime(0.15, now + durationSec * 0.85);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + durationSec + 0.02);
-
-          // 심장박동 느낌의 더블 킥
-          [0, durationSec * 0.45].forEach((offset, i) => {
-            const kick = ctx.createOscillator();
-            const kGain = ctx.createGain();
-            kick.type = 'sine';
-            kick.frequency.setValueAtTime(105 + i * 20, now + offset);
-            kick.frequency.exponentialRampToValueAtTime(42, now + offset + 0.14);
-            kGain.gain.setValueAtTime(0.28, now + offset);
-            kGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
-            kick.connect(kGain);
-            kGain.connect(ctx.destination);
-            kick.start(now + offset);
-            kick.stop(now + offset + 0.18);
-          });
-        },
-
-        // 하위상/강화 실패 확정음 (깔끔하고 또렷한 톤)
-        playNormalReveal() {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-          [329.63, 261.63].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            const st = now + idx * 0.085;
-            osc.frequency.setValueAtTime(freq, st);
-            osc.frequency.exponentialRampToValueAtTime(freq * 0.9, st + 0.24);
-            gain.gain.setValueAtTime(0.22, st);
-            gain.gain.exponentialRampToValueAtTime(0.001, st + 0.28);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(st);
-            osc.stop(st + 0.3);
-          });
-        },
-
-        // 상위상 / 라스트원상 웅장하면서도 선명한 브라스 화음 + 하이 차임(Shimmer)
-        playHighTierFanfare(isLastOne = false) {
-          if (!enabled) return;
-          ensureContext();
-          if (!ctx) return;
-
-          const now = ctx.currentTime;
-
-          // 깊은 시네마틱 붐(Boom)
-          const boomOsc = ctx.createOscillator();
-          const boomGain = ctx.createGain();
-          boomOsc.type = 'sine';
-          boomOsc.frequency.setValueAtTime(125, now);
-          boomOsc.frequency.exponentialRampToValueAtTime(38, now + 0.78);
-          boomGain.gain.setValueAtTime(0.55, now);
-          boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-          boomOsc.connect(boomGain);
-          boomGain.connect(ctx.destination);
-          boomOsc.start(now);
-          boomOsc.stop(now + 0.9);
-
-          // 선명한 브라스 코드 화음
-          const chord = isLastOne
-            ? [220, 277.18, 329.63, 440, 554.37]
-            : [261.63, 329.63, 392.00, 523.25];
-
-          chord.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sawtooth';
-            const startTime = now + idx * 0.025;
-            osc.frequency.setValueAtTime(freq, startTime);
-
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(1200, startTime);
-            filter.frequency.exponentialRampToValueAtTime(isLastOne ? 4800 : 3800, startTime + 0.2);
-            filter.frequency.exponentialRampToValueAtTime(1400, startTime + 1.3);
-
-            gain.gain.setValueAtTime(0.001, startTime);
-            gain.gain.linearRampToValueAtTime(0.09, startTime + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.4);
-
-            osc.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(startTime);
-            osc.stop(startTime + 1.45);
-          });
-
-          // 화려한 하이 차임 아르페지오 (반짝이는 마감)
-          const chimes = isLastOne
-            ? [554.37, 659.25, 880, 1108.73, 1318.51]
-            : [523.25, 659.25, 783.99, 1046.5];
-
-          chimes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            const st = now + 0.1 + idx * 0.065;
-            osc.frequency.setValueAtTime(freq, st);
-
-            gain.gain.setValueAtTime(0.001, st);
-            gain.gain.linearRampToValueAtTime(0.14, st + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, st + 0.65);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(st);
-            osc.stop(st + 0.7);
-          });
-        }
+        isEnabled,
+        setEnabled,
+        playClick,
+        playTearTick,
+        playTearRip,
+        playSuspenseCharge,
+        playEvolvePulse,
+        playNormalReveal,
+        playHighTierFanfare,
+        startHighTierBGM,
+        stopBGM
       };
     })();
 
-    // 전역 UI 버튼 클릭 효과음 리스너 (기본 UI 상태의 모든 버튼·라벨·체크박스 클릭 시 소리 출력)
+    // 전역 UI 버튼 클릭 효과음 연결
     document.addEventListener('click', (e) => {
-      const target = e.target.closest('button, label, select, input[type="checkbox"]');
-      if (!target) return;
-      if (target.disabled) return;
-      SoundEngine.playUiClick();
+      if (e.target.closest('button, label, select, .nav-tab-btn')) {
+        SoundEngine.playClick();
+      }
     }, true);
 
-    // 진동 헬퍼
-    function triggerVibrate(pattern) {
-      if (navigator.vibrate) {
-        try {
-          navigator.vibrate(pattern);
-        } catch (e) {}
+    /*************************************************************************
+     * 3. 상태 관리 및 기본 샘플 데이터 (IndexedDB 대용량 저장소 + localStorage 호환)
+     *************************************************************************/
+    const STORAGE_KEY = 'ichiban_kuji_custom_app_v1';
+    const IDB_NAME = 'ImbaoKujiDB';
+    const IDB_STORE = 'appState';
+
+    const KujiDB = (() => {
+      let dbPromise = null;
+      function open() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return dbPromise;
       }
+      return {
+        async get(key) {
+          try {
+            const db = await open();
+            return new Promise((resolve) => {
+              const tx = db.transaction(IDB_STORE, 'readonly');
+              const req = tx.objectStore(IDB_STORE).get(key);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            });
+          } catch (e) { return null; }
+        },
+        async set(key, value) {
+          try {
+            const db = await open();
+            return new Promise((resolve) => {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).put(value, key);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            });
+          } catch (e) { return false; }
+        }
+      };
+    })();
+    async function loadState() {
+      // 1) IndexedDB에서 먼저 불러오기 (대용량 이미지 완벽 지원)
+      try {
+        const idbData = await KujiDB.get(STORAGE_KEY);
+        if (idbData && Array.isArray(idbData.sets) && idbData.sets.length > 0) {
+          state = idbData;
+          if (!Array.isArray(state.inbox)) state.inbox = [];
+          SoundEngine.setEnabled(state.soundEnabled !== false);
+          return;
+        }
+      } catch (e) {}
+
+      // 2) 기존 localStorage 데이터가 있으면 마이그레이션
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
+            state = parsed;
+            if (!Array.isArray(state.inbox)) state.inbox = [];
+            SoundEngine.setEnabled(state.soundEnabled !== false);
+            await KujiDB.set(STORAGE_KEY, state);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      const defSet = createDefaultSet();
+      defSet.deck = buildShuffledDeck(defSet);
+      state = {
+        sets: [defSet],
+        activeSetId: defSet.id,
+        soundEnabled: true,
+        inbox: []
+      };
+      saveState();
+    }
+
+    function saveState() {
+      // IndexedDB에 비동기 대용량 저장 (용량 제한 사실상 없음)
+      KujiDB.set(STORAGE_KEY, state).then((ok) => {
+        if (!ok) showToast('⚠️ 기기 저장소에 데이터를 기록하지 못했습니다.');
+      });
+      // 보조 백업으로 localStorage에도 시도 (용량 초과 시 조용히 무시)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      return true;
     }
 
     /*************************************************************************
@@ -1248,10 +1047,8 @@
     })();
 
     /*************************************************************************
-     * 3. 상태 관리 및 기본 샘플 데이터 (localStorage 연동)
+     * 3. 상태 관리 및 기본 샘플 데이터 (기본 세트 생성 및 셔플)
      *************************************************************************/
-    const STORAGE_KEY = 'ichiban_kuji_custom_app_v1';
-
     function createDefaultSet() {
       return {
         id: 'set_default_' + Date.now(),
@@ -1325,41 +1122,6 @@
       results: [],          // 이번 회차에 개봉 완료된 결과들
       pendingLastOne: null
     };
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
-            state = parsed;
-            if (!Array.isArray(state.inbox)) state.inbox = [];
-            SoundEngine.setEnabled(state.soundEnabled !== false);
-            return;
-          }
-        }
-      } catch (e) {}
-
-      const defSet = createDefaultSet();
-      defSet.deck = buildShuffledDeck(defSet);
-      state = {
-        sets: [defSet],
-        activeSetId: defSet.id,
-        soundEnabled: true,
-        inbox: []
-      };
-      saveState();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        return true;
-      } catch (e) {
-        showToast('⚠️ 저장 용량(5MB) 초과! 큰 사진을 지우고 다시 저장하세요.');
-        return false;
-      }
-    }
 
     function getActiveSet() {
       return state.sets.find(s => s.id === state.activeSetId) || state.sets[0];
@@ -1732,8 +1494,8 @@
       if (!grid) return;
 
       const cols = Math.max(1, Math.min(10, parseInt(setObj.boardCols, 10) || 5));
-      const rows = Math.max(1, parseInt(setObj.boardRows, 10) || Math.ceil((getTotalQty(setObj) || 1) / cols));
-      grid.className = 'grid gap-2 max-h-60 overflow-y-auto no-scrollbar p-1';
+      const rows = Math.max(1, Math.min(30, parseInt(setObj.boardRows, 10) || Math.ceil((getTotalQty(setObj) || 1) / cols)));
+      grid.className = 'flex-1 min-h-0 grid gap-2 overflow-y-auto no-scrollbar p-1 content-start';
       grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
       const gridLabel = document.getElementById('board-grid-label');
@@ -2950,12 +2712,14 @@
     });
 
     /*************************************************************************
-     * 9. 앱 초기화
+     * 9. 앱 초기화 (IndexedDB 로드 완료 후 화면 렌더링)
      *************************************************************************/
-    loadState();
-    updateSoundUI();
-    updateInboxBadge();
-    renderBoard();
+    (async () => {
+      await loadState();
+      updateSoundUI();
+      updateInboxBadge();
+      renderBoard();
+    })();
   </script>
 </body>
 </html>
