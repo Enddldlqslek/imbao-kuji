@@ -1354,8 +1354,10 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
       } catch (e) {
-        showToast('저장 공간이 부족합니다. 이미지 크기를 줄여주세요.');
+        showToast('⚠️ 저장 용량(5MB) 초과! 큰 사진을 지우고 다시 저장하세요.');
+        return false;
       }
     }
 
@@ -1376,7 +1378,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     let confirmCallback = null;
@@ -1475,14 +1477,13 @@
         .replace(/"/g, '&quot;');
     }
 
-    // 이미지 업로드 시 캔버스로 리사이즈 (기프티콘 바코드 인식을 위해 고해상도 유지)
-    function handleImageUpload(file, callback) {
+    // 이미지 업로드 시 캔버스로 용량 최적화 (로고 320px / 바코드 720px)
+    function handleImageUpload(file, callback, maxDim = 320, quality = 0.72) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 960;
           let w = img.width;
           let h = img.height;
           if (w > h && w > maxDim) {
@@ -1497,7 +1498,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL('image/jpeg', 0.88));
+          callback(canvas.toDataURL('image/jpeg', quality));
         };
         img.src = e.target.result;
       };
@@ -2614,7 +2615,7 @@
             previewEl.innerHTML = `<img src="${dataUrl}" alt="미리보기" class="w-full h-full object-cover" />`;
             clearBtn.classList.remove('hidden');
             showToast('로고 사진이 적용되었습니다.');
-          });
+          }, 320, 0.72);
         });
 
         clearBtn.addEventListener('click', () => {
@@ -2638,7 +2639,7 @@
             giftPreviewEl.innerHTML = `<img src="${dataUrl}" alt="바코드" class="w-full h-full object-cover" />`;
             giftClearBtn.classList.remove('hidden');
             showToast('기프티콘/바코드 사진이 등록되었습니다.');
-          });
+          }, 720, 0.78);
         });
 
         giftClearBtn.addEventListener('click', () => {
@@ -2714,7 +2715,7 @@
       handleImageUpload(file, (dataUrl) => {
         document.getElementById('edit-lastone-url').value = dataUrl;
         document.getElementById('edit-lastone-preview').innerHTML = `<img src="${dataUrl}" alt="미리보기" class="w-full h-full object-cover" />`;
-      });
+      }, 320, 0.72);
     });
 
     document.getElementById('edit-lastone-gift-file').addEventListener('change', (e) => {
@@ -2724,7 +2725,7 @@
         document.getElementById('edit-lastone-gift-preview').innerHTML = `<img src="${dataUrl}" alt="바코드 미리보기" class="w-full h-full object-cover" />`;
         document.getElementById('btn-clear-lastone-gift').classList.remove('hidden');
         showToast('라스트원상 바코드 사진이 등록되었습니다.');
-      });
+      }, 720, 0.78);
     });
 
     document.getElementById('btn-clear-lastone-gift').addEventListener('click', () => {
@@ -2777,11 +2778,12 @@
       active.deck = buildShuffledDeck(active);
       active.history = [];
       active.lastOneAwarded = false;
-      saveState();
 
-      showToast('설정이 저장되고 새 통으로 적용되었습니다!');
-      triggerVibrate([30, 30, 60]);
-      switchTab('board');
+      if (saveState()) {
+        showToast('설정이 저장되고 새 통으로 적용되었습니다!');
+        triggerVibrate([30, 30, 60]);
+        switchTab('board');
+      }
     });
 
     /*************************************************************************
