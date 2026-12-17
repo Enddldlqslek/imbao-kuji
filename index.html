@@ -104,20 +104,26 @@
       to { transform: rotate(360deg); }
     }
     .god-rays {
+      border-radius: 50%;
       background: repeating-conic-gradient(
         from 0deg,
         rgba(255, 200, 0, 0.25) 0deg 15deg,
         transparent 15deg 30deg
       );
+      -webkit-mask-image: radial-gradient(circle, black 35%, transparent 70%);
+      mask-image: radial-gradient(circle, black 35%, transparent 70%);
       animation: spinSlow 14s linear infinite;
     }
     .god-rays-lastone {
+      border-radius: 50%;
       background: repeating-conic-gradient(
         from 0deg,
         rgba(255, 77, 109, 0.35) 0deg 12deg,
         rgba(255, 200, 0, 0.22) 12deg 24deg,
         transparent 24deg 36deg
       );
+      -webkit-mask-image: radial-gradient(circle, black 35%, transparent 70%);
+      mask-image: radial-gradient(circle, black 35%, transparent 70%);
       animation: spinSlow 10s linear infinite;
     }
 
@@ -615,7 +621,7 @@
       <!-- 플래시 레이어 -->
       <div id="reveal-flash" class="hidden absolute inset-0 bg-white pointer-events-none z-40"></div>
       <!-- 방사형 빛줄기 배경 -->
-      <div id="reveal-godrays" class="hidden absolute w-[160%] h-[160%] pointer-events-none opacity-80"></div>
+      <div id="reveal-godrays" class="hidden absolute w-[150vmax] h-[150vmax] rounded-full pointer-events-none opacity-80"></div>
       <!-- 컨페티 캔버스 -->
       <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
 
@@ -1080,6 +1086,9 @@
       const deck = [];
       for (const tier of setObj.tiers) {
         const count = Math.max(0, parseInt(tier.qty, 10) || 0);
+        const giftList = Array.isArray(tier.giftImages) && tier.giftImages.length > 0
+          ? tier.giftImages
+          : (tier.giftImage ? [tier.giftImage] : []);
         for (let i = 0; i < count; i++) {
           deck.push({
             ticketNo: 0,
@@ -1089,7 +1098,7 @@
             highlight: !!tier.highlight,
             keepInInbox: tier.keepInInbox !== false,
             image: tier.image || '',
-            giftImage: tier.giftImage || ''
+            giftImage: giftList.length > 0 ? giftList[i % giftList.length] : ''
           });
         }
       }
@@ -2046,7 +2055,7 @@
           void flash.offsetWidth;
           flash.classList.add('animate-flash');
 
-          rays.className = `absolute w-[160%] h-[160%] pointer-events-none opacity-80 ${isLastOne ? 'god-rays-lastone' : 'god-rays'}`;
+          rays.className = `absolute w-[150vmax] h-[150vmax] rounded-full pointer-events-none opacity-80 ${isLastOne ? 'god-rays-lastone' : 'god-rays'}`;
           rays.classList.remove('hidden');
 
           ConfettiFX.burst(isLastOne, isLastOne ? 1.5 : 1.15, finalStyle.colors);
@@ -2304,7 +2313,11 @@
       document.getElementById('btn-clear-lastone-gift').classList.toggle('hidden', !loGiftVal);
 
       const container = document.getElementById('edit-tiers-container');
-      container.innerHTML = active.tiers.map((tier, idx) => `
+      container.innerHTML = active.tiers.map((tier, idx) => {
+        const giftList = Array.isArray(tier.giftImages) && tier.giftImages.length > 0
+          ? tier.giftImages
+          : (tier.giftImage ? [tier.giftImage] : []);
+        return `
         <div class="tier-edit-row rounded-xl bg-navy-950 border border-navy-800 p-3 space-y-2.5 overflow-hidden" data-tier-id="${escapeHtml(tier.id)}">
           <div class="flex items-center gap-1.5 w-full min-w-0">
             <input type="text" class="tier-grade w-14 flex-shrink-0 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs font-black text-gold-400 outline-none" value="${escapeHtml(tier.grade)}" placeholder="등급" />
@@ -2341,27 +2354,28 @@
               </label>
             </div>
           </div>
-          <!-- 당첨 시 보관함에서만 공개되는 기프티콘/바코드 사진 -->
-          <div class="flex items-center gap-2 pt-1.5 border-t border-navy-800/70">
-            <div class="tier-gift-preview w-11 h-11 rounded-lg bg-navy-900 border border-emerald-500/40 flex items-center justify-center overflow-hidden flex-shrink-0 text-[9px] text-slate-500">
-              ${tier.giftImage ? `<img src="${escapeHtml(tier.giftImage)}" alt="바코드" class="w-full h-full object-cover" />` : '없음'}
+          <!-- 당첨 시 보관함에서만 공개되는 기프티콘/바코드 사진 (다중 첨부 지원) -->
+          <div class="pt-1.5 border-t border-navy-800/70 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-bold text-emerald-300">보관함 전용 기프티콘 / 바코드 (<span class="tier-gift-count">${giftList.length}</span>장)</div>
+              <label class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-200 cursor-pointer active:scale-95 transition">
+                🎟️ 바코드 추가
+                <input type="file" accept="image/*" multiple class="tier-gift-file hidden" />
+              </label>
             </div>
-            <div class="flex-1 space-y-1">
-              <div class="text-[10px] font-bold text-emerald-300">보관함 전용 기프티콘 / 바코드</div>
-              <div class="flex items-center gap-1.5">
-                <label class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-200 cursor-pointer active:scale-95 transition">
-                  🎟️ 바코드 사진
-                  <input type="file" accept="image/*" class="tier-gift-file hidden" />
-                </label>
-                <button type="button" class="btn-clear-tier-gift px-2 py-1 rounded-lg bg-navy-900 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition ${tier.giftImage ? '' : 'hidden'}">
-                  삭제
-                </button>
-              </div>
-              <input type="hidden" class="tier-gift-image" value="${escapeHtml(tier.giftImage || '')}" />
+            <div class="tier-gift-list flex flex-wrap gap-1.5">
+              ${giftList.map((gImg, gIdx) => `
+                <div class="tier-gift-thumb relative w-11 h-11 rounded-lg bg-navy-900 border border-emerald-500/40 overflow-hidden flex-shrink-0">
+                  <img src="${escapeHtml(gImg)}" alt="바코드 ${gIdx + 1}" class="w-full h-full object-cover" />
+                  <button type="button" data-gidx="${gIdx}" class="btn-del-gift absolute top-0 right-0 w-4 h-4 bg-black/75 text-white text-[9px] font-black flex items-center justify-center">✕</button>
+                </div>
+              `).join('')}
             </div>
+            <input type="hidden" class="tier-gift-images-json" value="${escapeHtml(JSON.stringify(giftList))}" />
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       container.querySelectorAll('.tier-edit-row').forEach(row => {
         const fileInput = row.querySelector('.tier-image-file');
@@ -2387,28 +2401,54 @@
           clearBtn.classList.add('hidden');
         });
 
-        // 기프티콘/바코드 전용 이미지 업로드 & 삭제
+        // 기프티콘/바코드 다중 이미지 업로드 & 개별 삭제
         const giftFileInput = row.querySelector('.tier-gift-file');
-        const giftHiddenInput = row.querySelector('.tier-gift-image');
-        const giftPreviewEl = row.querySelector('.tier-gift-preview');
-        const giftClearBtn = row.querySelector('.btn-clear-tier-gift');
+        const giftJsonInput = row.querySelector('.tier-gift-images-json');
+        const giftListEl = row.querySelector('.tier-gift-list');
+        const giftCountEl = row.querySelector('.tier-gift-count');
 
-        giftFileInput.addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          handleImageUpload(file, (dataUrl) => {
-            giftHiddenInput.value = dataUrl;
-            giftPreviewEl.innerHTML = `<img src="${dataUrl}" alt="바코드" class="w-full h-full object-cover" />`;
-            giftClearBtn.classList.remove('hidden');
-            showToast('기프티콘/바코드 사진이 등록되었습니다.');
-          }, 720, 0.78);
+        function renderGiftThumbs(list) {
+          giftJsonInput.value = JSON.stringify(list);
+          giftCountEl.textContent = list.length;
+          giftListEl.innerHTML = list.map((gImg, gIdx) => `
+            <div class="tier-gift-thumb relative w-11 h-11 rounded-lg bg-navy-900 border border-emerald-500/40 overflow-hidden flex-shrink-0">
+              <img src="${escapeHtml(gImg)}" alt="바코드 ${gIdx + 1}" class="w-full h-full object-cover" />
+              <button type="button" data-gidx="${gIdx}" class="btn-del-gift absolute top-0 right-0 w-4 h-4 bg-black/75 text-white text-[9px] font-black flex items-center justify-center">✕</button>
+            </div>
+          `).join('');
+          giftListEl.querySelectorAll('.btn-del-gift').forEach(delBtn => {
+            delBtn.addEventListener('click', () => {
+              const curList = JSON.parse(giftJsonInput.value || '[]');
+              curList.splice(parseInt(delBtn.dataset.gidx, 10), 1);
+              renderGiftThumbs(curList);
+            });
+          });
+        }
+
+        giftListEl.querySelectorAll('.btn-del-gift').forEach(delBtn => {
+          delBtn.addEventListener('click', () => {
+            const curList = JSON.parse(giftJsonInput.value || '[]');
+            curList.splice(parseInt(delBtn.dataset.gidx, 10), 1);
+            renderGiftThumbs(curList);
+          });
         });
 
-        giftClearBtn.addEventListener('click', () => {
-          giftHiddenInput.value = '';
+        giftFileInput.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          let added = 0;
+          files.forEach(file => {
+            handleImageUpload(file, (dataUrl) => {
+              const curList = JSON.parse(giftJsonInput.value || '[]');
+              curList.push(dataUrl);
+              renderGiftThumbs(curList);
+              added++;
+              if (added === files.length) {
+                showToast(`바코드 사진 ${added}장이 추가되었습니다.`);
+              }
+            }, 720, 0.78);
+          });
           giftFileInput.value = '';
-          giftPreviewEl.innerHTML = '없음';
-          giftClearBtn.classList.add('hidden');
         });
       });
 
@@ -2514,6 +2554,10 @@
       const rows = document.querySelectorAll('#edit-tiers-container .tier-edit-row');
       const newTiers = [];
       rows.forEach(row => {
+        let giftImages = [];
+        try {
+          giftImages = JSON.parse(row.querySelector('.tier-gift-images-json').value || '[]');
+        } catch (e) { giftImages = []; }
         newTiers.push({
           id: row.dataset.tierId || ('t_' + Date.now() + Math.random()),
           grade: row.querySelector('.tier-grade').value.trim() || '기타상',
@@ -2522,7 +2566,8 @@
           highlight: row.querySelector('.tier-highlight').checked,
           keepInInbox: row.querySelector('.tier-keep-inbox').checked,
           image: row.querySelector('.tier-image').value.trim(),
-          giftImage: row.querySelector('.tier-gift-image').value.trim()
+          giftImage: giftImages[0] || '',
+          giftImages: giftImages
         });
       });
       active.tiers = newTiers;
