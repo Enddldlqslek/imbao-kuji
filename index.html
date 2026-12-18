@@ -778,32 +778,386 @@
       appId: "1:700200657947:web:25f6bd3428a5950e9ac4be"
     };
 
+    const DEV_PIN = '0059';
+    let devMode = false;
+    let pendingDevCallback = null;
     let fsDb = null;
+    let isApplyingRemote = false;
     let currentUserName = '';
     let cloudUsersCache = {};
-    let isApplyingRemote = false;
 
     function sanitizeUserId(name) {
-      return encodeURIComponent((name || 'guest').trim().toLowerCase()).replace(/%/g, '_');
+      return String(name || 'guest').trim().replace(/[.#$/\[\]\s]/g, '_') || 'guest';
+    }
+
+    function triggerVibrate(pattern) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    // 사운드 엔진 (Web Audio API)
+    const SoundEngine = (() => {
+      let enabled = true;
+      let ctx = null;
+      let bgmTimer = null;
+      function getCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        gain.gain.setValueAtTime(vol, c.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + dur);
+      }
+      return {
+        isEnabled: () => enabled,
+        setEnabled: (v) => { enabled = !!v; },
+        playTearTick: (p) => playTone(260 + p * 320, 0.03, 'triangle', 0.04),
+        playTearRip: () => {
+          playTone(180, 0.14, 'sawtooth', 0.12, 0);
+          playTone(360, 0.18, 'triangle', 0.1, 0.06);
+        },
+        playNormalReveal: () => {
+          playTone(523.25, 0.18, 'sine', 0.09, 0);
+          playTone(659.25, 0.25, 'sine', 0.09, 0.1);
+        },
+        playSuspenseCharge: (dur = 0.9) => {
+          playTone(220, dur * 0.5, 'sawtooth', 0.04, 0);
+          playTone(330, dur * 0.5, 'sawtooth', 0.05, dur * 0.4);
+        },
+        playEvolvePulse: (ratio) => playTone(380 + ratio * 420, 0.18, 'triangle', 0.09, 0),
+        playHighTierFanfare: (isLastOne) => {
+          const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
+          notes.forEach((n, i) => playTone(n, 0.35, 'triangle', 0.11, i * 0.1));
+        },
+        startHighTierBGM: () => {},
+        stopBGM: () => { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+      };
+    })();
+
+    // 컨페티 효과
+    const ConfettiFX = (() => {
+      let rafId = null;
+      let particles = [];
+      return {
+        burst(isLastOne = false, scale = 1, colors = ['#FFC800', '#FF4D6D', '#00D4FF', '#FFFFFF']) {
+          const canvas = document.getElementById('confetti-canvas');
+          if (!canvas) return;
+          canvas.width = canvas.offsetWidth || 360;
+          canvas.height = canvas.offsetHeight || 640;
+          const ctx = canvas.getContext('2d');
+          const count = Math.round((isLastOne ? 90 : 55) * scale);
+          particles = Array.from({ length: count }, () => ({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            vx: (Math.random() - 0.5) * 12 * scale,
+            vy: (Math.random() - 0.85) * 12 * scale,
+            size: 5 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            life: 1
+          }));
+          if (rafId) cancelAnimationFrame(rafId);
+          const loop = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let alive = false;
+            for (const p of particles) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.28;
+              p.rot += p.vrot;
+              p.life -= 0.015;
+              if (p.life > 0) {
+                alive = true;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+              }
+            }
+            if (alive) rafId = requestAnimationFrame(loop);
+          };
+          loop();
+        },
+        stop() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+          const canvas = document.getElementById('confetti-canvas');
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+      };
+    })();
+
+    function createDefaultSet() {
+      return {
+        id: 'set_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name: '임바오 에디션',
+        boardRows: 6,
+        boardCols: 5,
+        lastOne: {
+          grade: '라스트원상',
+          name: '스페셜 라스트원 경품',
+          image: '',
+          giftImage: '',
+          keepInInbox: true
+        },
+        lastOneAwarded: false,
+        tiers: [
+          { id: 't_a', grade: 'A상', name: '스페셜 1등 경품', qty: 1, highlight: true, keepInInbox: true, image: '', giftImages: [] },
+          { id: 't_b', grade: 'B상', name: '프리미엄 2등 경품', qty: 2, highlight: true, keepInInbox: true, image: '', giftImages: [] },
+          { id: 't_c', grade: 'C상', name: '인기 3등 경품', qty: 4, highlight: false, keepInInbox: true, image: '', giftImages: [] },
+          { id: 't_d', grade: 'D상', name: '귀여운 4등 경품', qty: 8, highlight: false, keepInInbox: true, image: '', giftImages: [] },
+          { id: 't_e', grade: 'E상', name: '데일리 5등 경품', qty: 15, highlight: false, keepInInbox: true, image: '', giftImages: [] }
+        ],
+        deck: [],
+        history: []
+      };
+    }
+
+    function buildShuffledDeck(setObj) {
+      const cards = [];
+      for (const tier of setObj.tiers) {
+        const q = Math.max(0, parseInt(tier.qty, 10) || 0);
+        const giftList = Array.isArray(tier.giftImages) && tier.giftImages.length > 0
+          ? tier.giftImages
+          : (tier.giftImage ? [tier.giftImage] : []);
+        for (let i = 0; i < q; i++) {
+          cards.push({
+            tierId: tier.id,
+            grade: tier.grade,
+            name: tier.name,
+            highlight: !!tier.highlight,
+            keepInInbox: tier.keepInInbox !== false,
+            image: tier.image || '',
+            giftImage: giftList.length > 0 ? giftList[i % giftList.length] : ''
+          });
+        }
+      }
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      return cards.map((c, idx) => ({ ...c, ticketNo: idx + 1 }));
+    }
+
+    let state = {
+      sets: [],
+      activeSetId: '',
+      inbox: [],
+      ticketBalance: 0,
+      soundEnabled: true
+    };
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadState() {
+      try {
+        const db = await openIDB();
+        const saved = await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (saved && Array.isArray(saved.sets) && saved.sets.length > 0) {
+          state = { ...state, ...saved };
+        }
+      } catch (e) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
+              state = { ...state, ...parsed };
+            }
+          }
+        } catch (err) {}
+      }
+      if (!state.sets || state.sets.length === 0) {
+        const def = createDefaultSet();
+        def.deck = buildShuffledDeck(def);
+        state.sets = [def];
+        state.activeSetId = def.id;
+      }
+      SoundEngine.setEnabled(state.soundEnabled !== false);
+    }
+
+    function saveState(skipCloud = false) {
+      try {
+        openIDB().then((db) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(state, STORAGE_KEY);
+        }).catch(() => {});
+      } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeSetId: state.activeSetId,
+          ticketBalance: state.ticketBalance,
+          soundEnabled: state.soundEnabled
+        }));
+      } catch (e) {}
+      if (!skipCloud) pushSharedStateToCloud();
+      return true;
+    }
+
+    function updateDevSwitchUI() {
+      const track = document.getElementById('dev-switch-track');
+      const thumb = document.getElementById('dev-switch-thumb');
+      if (!track || !thumb) return;
+      track.classList.toggle('bg-emerald-500', devMode);
+      track.classList.toggle('bg-slate-600', !devMode);
+      thumb.classList.toggle('translate-x-4', devMode);
+      thumb.classList.toggle('translate-x-0.5', !devMode);
+    }
+
+    function updateTicketBalanceUI() {
+      const bal = Math.max(0, state.ticketBalance || 0);
+      const drawEl = document.getElementById('draw-ticket-balance');
+      if (drawEl) drawEl.textContent = bal;
+      const setEl = document.getElementById('settings-ticket-balance');
+      if (setEl) setEl.textContent = bal;
+      if (typeof updateDrawCountUI === 'function') updateDrawCountUI();
+    }
+
+    function openUserNameModal() {
+      const modal = document.getElementById('user-name-modal');
+      const input = document.getElementById('input-user-name');
+      if (!modal || !input) return;
+      input.value = currentUserName || '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    document.getElementById('btn-user-profile').addEventListener('click', openUserNameModal);
+    document.getElementById('btn-user-name-save').addEventListener('click', () => {
+      const name = document.getElementById('input-user-name').value.trim();
+      if (!name) {
+        showToast('닉네임을 입력해 주세요.');
+        return;
+      }
+      currentUserName = name;
+      try { localStorage.setItem(USER_NAME_KEY, name); } catch (e) {}
+      document.getElementById('header-user-name').textContent = name;
+      document.getElementById('user-name-modal').classList.add('hidden');
+      if (fsDb) {
+        const uid = sanitizeUserId(name);
+        fsDb.collection('imbao_users').doc(uid).set({
+          name,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+      showToast(`${name}님 환영합니다!`);
+    });
+
+    function renderCloudUsersList() {
+      const listEl = document.getElementById('cloud-users-list');
+      if (!listEl) return;
+      const entries = Object.entries(cloudUsersCache || {});
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">접속한 회원이 없습니다.</div>`;
+        return;
+      }
+      listEl.innerHTML = entries.map(([uid, u]) => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-navy-950 border border-navy-800">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-white truncate">${escapeHtml(u.name || uid)}</div>
+            <div class="text-[10px] text-emerald-300 font-bold">보유: ${u.ticketBalance || 0}장</div>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button type="button" data-uid="${escapeHtml(uid)}" data-delta="1" class="btn-cloud-give px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black">+1</button>
+            <button type="button" data-uid="${escapeHtml(uid)}" data-delta="5" class="btn-cloud-give px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black">+5</button>
+            <button type="button" data-uid="${escapeHtml(uid)}" data-delta="reset" class="btn-cloud-give px-2 py-1 rounded-lg bg-navy-800 text-slate-300 text-[10px] font-bold">0장</button>
+            <button type="button" data-uid="${escapeHtml(uid)}" class="btn-cloud-del px-2 py-1 rounded-lg bg-neon-coral/15 text-neon-coral text-[10px] font-bold">삭제</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.btn-cloud-give').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!fsDb) return;
+          const uid = btn.dataset.uid;
+          const delta = btn.dataset.delta;
+          const cur = (cloudUsersCache[uid] && cloudUsersCache[uid].ticketBalance) || 0;
+          const next = delta === 'reset' ? 0 : Math.max(0, cur + parseInt(delta, 10));
+          fsDb.collection('imbao_users').doc(uid).set({ ticketBalance: next }, { merge: true }).catch(() => {});
+        });
+      });
+
+      listEl.querySelectorAll('.btn-cloud-del').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!fsDb) return;
+          const uid = btn.dataset.uid;
+          const uName = (cloudUsersCache[uid] && cloudUsersCache[uid].name) || uid;
+          openConfirm('회원 삭제', `'${uName}' 회원을 목록에서 삭제할까요?`, () => {
+            fsDb.collection('imbao_users').doc(uid).delete().catch(() => {});
+            showToast(`'${uName}' 회원이 삭제되었습니다.`);
+          });
+        });
+      });
     }
 
     function initFirebase() {
+      const statusEl = document.getElementById('cloud-sync-status');
       try {
-        if (typeof firebase === 'undefined') return;
-        if (!firebase.apps.length) {
-          firebase.initializeApp(FIREBASE_CONFIG);
-        }
+        if (!window.firebase) return;
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         fsDb = firebase.firestore();
-        const statusEl = document.getElementById('cloud-sync-status');
         if (statusEl) statusEl.textContent = '● 실시간 연결됨';
 
-        // 1) 공용 쿠지판 실시간 구독
-        fsDb.collection('imbao_app').doc('shared_state').onSnapshot((doc) => {
+        // 1) 공용 쿠지판 실시간 구독 (단일 문서 + 대용량 분할 청크 자동 조립 지원)
+        fsDb.collection('imbao_app').doc('shared_state').onSnapshot(async (doc) => {
           if (!doc.exists) return;
           const data = doc.data();
-          if (data && data.payload) {
-            try {
-              const parsed = JSON.parse(data.payload);
+          try {
+            let fullPayload = '';
+            if (data && data.isChunked && data.chunkCount > 0) {
+              const chunkDocs = await Promise.all(
+                Array.from({ length: data.chunkCount }, (_, i) =>
+                  fsDb.collection('imbao_app_chunks').doc(`chunk_${i}`).get()
+                )
+              );
+              const parts = [];
+              for (const cDoc of chunkDocs) {
+                if (!cDoc.exists) {
+                  throw new Error('청크 조각을 불러오지 못했습니다.');
+                }
+                parts.push(cDoc.data().data || '');
+              }
+              fullPayload = parts.join('');
+            } else if (data && data.payload) {
+              fullPayload = data.payload;
+            }
+
+            if (fullPayload) {
+              const parsed = JSON.parse(fullPayload);
               if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
                 isApplyingRemote = true;
                 state.sets = parsed.sets;
@@ -815,7 +1169,10 @@
                 }
                 isApplyingRemote = false;
               }
-            } catch (e) {}
+            }
+          } catch (e) {
+            console.error('Firestore load error:', e);
+            isApplyingRemote = false;
           }
         }, () => {
           if (statusEl) statusEl.textContent = '○ 오프라인 모드';
@@ -853,532 +1210,48 @@
           sets: state.sets,
           activeSetId: state.activeSetId
         });
-        // Firestore 단일 문서 1MB(1,048,576 바이트) 제한 체크
-        const approxBytes = new Blob([payload]).size;
-        if (approxBytes > 950000) {
-          showToast(`⚠️ 용량 초과(${Math.round(approxBytes / 1024)}KB / 최대 950KB)! 사진 수를 줄이거나 압축해 주세요.`);
+        const CHUNK_SIZE = 500000; // 약 500KB 단위로 안전하게 분할 저장
+
+        if (payload.length <= CHUNK_SIZE) {
+          fsDb.collection('imbao_app').doc('shared_state').set({
+            isChunked: false,
+            chunkCount: 0,
+            payload,
+            updatedAt: Date.now()
+          }).catch((err) => {
+            console.error('Firestore save failed:', err);
+            showToast('⚠️ 클라우드 저장 실패! 네트워크 또는 권한을 확인해 주세요.');
+          });
           return;
         }
-        fsDb.collection('imbao_app').doc('shared_state').set({
-          payload,
-          updatedAt: Date.now()
+
+        const chunks = [];
+        for (let i = 0; i < payload.length; i += CHUNK_SIZE) {
+          chunks.push(payload.slice(i, i + CHUNK_SIZE));
+        }
+
+        // 모든 청크 문서를 먼저 병렬 저장한 뒤, 메타데이터(shared_state)를 마지막에 갱신해 깨짐 방지
+        Promise.all(
+          chunks.map((chunkStr, i) =>
+            fsDb.collection('imbao_app_chunks').doc(`chunk_${i}`).set({
+              index: i,
+              data: chunkStr,
+              updatedAt: Date.now()
+            })
+          )
+        ).then(() => {
+          return fsDb.collection('imbao_app').doc('shared_state').set({
+            isChunked: true,
+            chunkCount: chunks.length,
+            payload: '',
+            updatedAt: Date.now()
+          });
         }).catch((err) => {
-          console.error('Firestore save failed:', err);
-          showToast('⚠️ 클라우드 저장 실패! 용량이 너무 크거나 권한을 확인해 주세요.');
+          console.error('Firestore chunked save failed:', err);
+          showToast('⚠️ 클라우드 분할 저장 실패! 네트워크 상태를 확인해 주세요.');
         });
-      } catch (e) {}
-    }
-
-    function pushUserTicketsToCloud(userName, newBalance) {
-      if (!fsDb || !userName) return;
-      const uid = sanitizeUserId(userName);
-      fsDb.collection('imbao_users').doc(uid).set({
-        name: userName,
-        ticketBalance: Math.max(0, parseInt(newBalance, 10) || 0),
-        updatedAt: Date.now()
-      }, { merge: true }).catch(() => {});
-    }
-
-    function updateTicketBalanceUI() {
-      const bal = Math.max(0, state.ticketBalance || 0);
-      const drawEl = document.getElementById('draw-ticket-balance');
-      if (drawEl) drawEl.textContent = bal;
-      const setEl = document.getElementById('settings-ticket-balance');
-      if (setEl) setEl.textContent = bal;
-      updateDrawCountUI();
-    }
-
-    function renderCloudUsersList() {
-      const listEl = document.getElementById('cloud-users-list');
-      if (!listEl) return;
-      const entries = Object.values(cloudUsersCache).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      if (entries.length === 0) {
-        listEl.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">아직 등록된 회원이 없습니다.</div>`;
-        return;
-      }
-      listEl.innerHTML = entries.map(u => `
-        <div class="flex items-center justify-between gap-2 rounded-xl bg-navy-950/90 border border-navy-800 px-2.5 py-2">
-          <div class="min-w-0">
-            <div class="text-xs font-black text-white truncate">${escapeHtml(u.name)}</div>
-            <div class="text-[10px] font-bold text-emerald-300">보유: ${Math.max(0, u.ticketBalance || 0)}장</div>
-          </div>
-          <div class="flex items-center gap-1 flex-shrink-0">
-            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="1" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+1</button>
-            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="5" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+5</button>
-            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="0" class="btn-grant-user px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-slate-400 text-[10px] font-bold active:scale-95 transition">0장</button>
-            <button type="button" data-delete-name="${escapeHtml(u.name)}" class="btn-delete-user px-2 py-1 rounded-lg bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-[10px] font-bold active:scale-95 transition">삭제</button>
-          </div>
-        </div>
-      `).join('');
-
-      listEl.querySelectorAll('.btn-grant-user').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const targetName = btn.dataset.grantName;
-          const addVal = parseInt(btn.dataset.grantAdd, 10);
-          const uid = sanitizeUserId(targetName);
-          const curBal = (cloudUsersCache[uid] && typeof cloudUsersCache[uid].ticketBalance === 'number')
-            ? cloudUsersCache[uid].ticketBalance : 0;
-          const nextBal = addVal === 0 ? 0 : curBal + addVal;
-          pushUserTicketsToCloud(targetName, nextBal);
-          showToast(addVal === 0 ? `${targetName}님 뽑기권이 0장으로 초기화되었습니다.` : `${targetName}님에게 +${addVal}장 지급했습니다!`);
-        });
-      });
-
-      listEl.querySelectorAll('.btn-delete-user').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const targetName = btn.dataset.deleteName;
-          const uid = sanitizeUserId(targetName);
-          openConfirm('회원 삭제', `'${targetName}' 회원을 목록에서 영구 삭제할까요?`, () => {
-            if (fsDb) {
-              fsDb.collection('imbao_users').doc(uid).delete()
-                .then(() => {
-                  showToast(`${targetName}님이 목록에서 삭제되었습니다.`);
-                })
-                .catch(() => {
-                  showToast('삭제 중 오류가 발생했습니다.');
-                });
-            }
-          });
-        });
-      });
-    }
-
-    function openUserNameModal() {
-      const input = document.getElementById('input-user-name');
-      input.value = currentUserName || '';
-      document.getElementById('user-name-modal').classList.remove('hidden');
-      setTimeout(() => input.focus(), 80);
-    }
-
-    function saveUserName() {
-      const val = document.getElementById('input-user-name').value.trim();
-      if (!val) {
-        showToast('닉네임을 입력해 주세요.');
-        return;
-      }
-      currentUserName = val;
-      try { localStorage.setItem(USER_NAME_KEY, val); } catch (e) {}
-      document.getElementById('header-user-name').textContent = val;
-      document.getElementById('user-name-modal').classList.add('hidden');
-      const uid = sanitizeUserId(val);
-      if (cloudUsersCache[uid] && typeof cloudUsersCache[uid].ticketBalance === 'number') {
-        state.ticketBalance = Math.max(0, cloudUsersCache[uid].ticketBalance);
-      } else {
-        pushUserTicketsToCloud(val, state.ticketBalance || 0);
-      }
-      updateTicketBalanceUI();
-      showToast(`${val}님 환영합니다!`);
-    }
-
-    document.getElementById('btn-user-profile').addEventListener('click', openUserNameModal);
-    document.getElementById('btn-user-name-save').addEventListener('click', saveUserName);
-    document.getElementById('input-user-name').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') saveUserName();
-    });
-
-    function triggerVibrate(pattern) {
-      try {
-        if (navigator.vibrate) navigator.vibrate(pattern);
-      } catch (e) {}
-    }
-
-    const SoundEngine = (() => {
-      let enabled = true;
-      let ctx = null;
-      let bgmTimer = null;
-
-      function ensureCtx() {
-        if (!ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) ctx = new AC();
-        }
-        if (ctx && ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
-        }
-        return ctx;
-      }
-
-      function playTone(freq, duration = 0.1, type = 'sine', vol = 0.08) {
-        if (!enabled) return;
-        const c = ensureCtx();
-        if (!c) return;
-        try {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, c.currentTime);
-          gain.gain.setValueAtTime(vol, c.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
-          osc.connect(gain);
-          gain.connect(c.destination);
-          osc.start();
-          osc.stop(c.currentTime + duration);
-        } catch (e) {}
-      }
-
-      function isEnabled() { return enabled; }
-      function setEnabled(v) {
-        enabled = !!v;
-        if (!enabled) stopBGM();
-      }
-      function playClick() { playTone(620, 0.04, 'triangle', 0.04); }
-      function playTearTick(p) { playTone(180 + p * 220, 0.03, 'square', 0.02); }
-      function playTearRip() {
-        playTone(420, 0.08, 'sawtooth', 0.06);
-        setTimeout(() => playTone(680, 0.12, 'triangle', 0.07), 50);
-      }
-      function playSuspenseCharge(sec = 0.9) {
-        if (!enabled) return;
-        const c = ensureCtx();
-        if (!c) return;
-        try {
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(160, c.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(520, c.currentTime + sec);
-          gain.gain.setValueAtTime(0.03, c.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + sec);
-          osc.connect(gain);
-          gain.connect(c.destination);
-          osc.start();
-          osc.stop(c.currentTime + sec);
-        } catch (e) {}
-      }
-      function playEvolvePulse(ratio) {
-        playTone(320 + ratio * 480, 0.18, 'triangle', 0.09);
-      }
-      function playNormalReveal() {
-        playTone(523, 0.12, 'sine', 0.07);
-        setTimeout(() => playTone(659, 0.18, 'sine', 0.07), 90);
-      }
-      function playHighTierFanfare(isLastOne = false) {
-        const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [440, 554, 659, 880];
-        notes.forEach((n, idx) => {
-          setTimeout(() => playTone(n, 0.25, 'triangle', 0.1), idx * 90);
-        });
-      }
-
-      function startHighTierBGM(isLastOne = false) {
-        stopBGM();
-        if (!enabled) return;
-        const seq = isLastOne ? [523, 659, 784, 1046, 784, 659] : [440, 554, 659, 880];
-        let step = 0;
-        bgmTimer = setInterval(() => {
-          if (!enabled) {
-            stopBGM();
-            return;
-          }
-          playTone(seq[step % seq.length], 0.22, 'sine', 0.05);
-          step++;
-        }, 280);
-      }
-
-      function stopBGM() {
-        if (bgmTimer) {
-          clearInterval(bgmTimer);
-          bgmTimer = null;
-        }
-      }
-
-      return {
-        isEnabled,
-        setEnabled,
-        playClick,
-        playTearTick,
-        playTearRip,
-        playSuspenseCharge,
-        playEvolvePulse,
-        playNormalReveal,
-        playHighTierFanfare,
-        startHighTierBGM,
-        stopBGM
-      };
-    })();
-
-    // 전역 UI 버튼 클릭 효과음 연결
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('button, label, select, .nav-tab-btn')) {
-        SoundEngine.playClick();
-      }
-    }, true);
-
-    /*************************************************************************
-     * 3. 상태 관리 및 기본 샘플 데이터 (IndexedDB 대용량 저장소 + localStorage 호환)
-     *************************************************************************/
-    const KujiDB = (() => {
-      let dbPromise = null;
-      function open() {
-        if (dbPromise) return dbPromise;
-        dbPromise = new Promise((resolve, reject) => {
-          const req = indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) {
-              db.createObjectStore(IDB_STORE);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
-        return dbPromise;
-      }
-      return {
-        async get(key) {
-          try {
-            const db = await open();
-            return new Promise((resolve) => {
-              const tx = db.transaction(IDB_STORE, 'readonly');
-              const req = tx.objectStore(IDB_STORE).get(key);
-              req.onsuccess = () => resolve(req.result || null);
-              req.onerror = () => resolve(null);
-            });
-          } catch (e) { return null; }
-        },
-        async set(key, value) {
-          try {
-            const db = await open();
-            return new Promise((resolve) => {
-              const tx = db.transaction(IDB_STORE, 'readwrite');
-              tx.objectStore(IDB_STORE).put(value, key);
-              tx.oncomplete = () => resolve(true);
-              tx.onerror = () => resolve(false);
-            });
-          } catch (e) { return false; }
-        }
-      };
-    })();
-    async function loadState() {
-      // 1) IndexedDB에서 먼저 불러오기 (대용량 이미지 완벽 지원)
-      try {
-        const idbData = await KujiDB.get(STORAGE_KEY);
-        if (idbData && Array.isArray(idbData.sets) && idbData.sets.length > 0) {
-          state = idbData;
-          if (!Array.isArray(state.inbox)) state.inbox = [];
-          if (typeof state.ticketBalance !== 'number') state.ticketBalance = 0;
-          SoundEngine.setEnabled(state.soundEnabled !== false);
-          return;
-        }
-      } catch (e) {}
-
-      // 2) 기존 localStorage 데이터가 있으면 마이그레이션
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
-            state = parsed;
-            if (!Array.isArray(state.inbox)) state.inbox = [];
-            if (typeof state.ticketBalance !== 'number') state.ticketBalance = 0;
-            SoundEngine.setEnabled(state.soundEnabled !== false);
-            await KujiDB.set(STORAGE_KEY, state);
-            return;
-          }
-        }
-      } catch (e) {}
-
-      const defSet = createDefaultSet();
-      defSet.deck = buildShuffledDeck(defSet);
-      state = {
-        sets: [defSet],
-        activeSetId: defSet.id,
-        soundEnabled: true,
-        inbox: [],
-        ticketBalance: 0
-      };
-      SoundEngine.setEnabled(true);
-    }
-
-    function saveState(skipCloud = false) {
-      // IndexedDB에 비동기 대용량 저장 (용량 제한 사실상 없음)
-      KujiDB.set(STORAGE_KEY, state).then((ok) => {
-        if (!ok) showToast('⚠️ 기기 저장소에 데이터를 기록하지 못했습니다.');
-      });
-      // 보조 백업으로 localStorage에도 시도 (용량 초과 시 조용히 무시)
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (!skipCloud) {
-        pushSharedStateToCloud();
-        if (currentUserName) {
-          pushUserTicketsToCloud(currentUserName, state.ticketBalance || 0);
-        }
-      }
-      return true;
-    }
-
-    /*************************************************************************
-     * 2. 컨페티 폭죽 파티클 엔진
-     *************************************************************************/
-    const ConfettiFX = (() => {
-      let animId = null;
-      let particles = [];
-
-      function stop() {
-        if (animId) cancelAnimationFrame(animId);
-        animId = null;
-        particles = [];
-        const canvas = document.getElementById('confetti-canvas');
-        if (canvas) {
-          const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-      }
-
-      function burst(isLastOne = false, intensity = 1, customColors = null) {
-        if (intensity >= 1) stop();
-        const canvas = document.getElementById('confetti-canvas');
-        if (!canvas) return;
-        if (!canvas.width || !canvas.height) {
-          canvas.width = canvas.offsetWidth || window.innerWidth;
-          canvas.height = canvas.offsetHeight || window.innerHeight;
-        }
-        const ctx = canvas.getContext('2d');
-
-        const colors = customColors || (isLastOne
-          ? ['#FF4D6D', '#FFC800', '#FFE066', '#FFFFFF', '#A855F7']
-          : ['#FFC800', '#FFE066', '#00D4FF', '#FFFFFF', '#FF4D6D']);
-
-        const baseCount = isLastOne ? 130 : 85;
-        const count = Math.max(18, Math.round(baseCount * intensity));
-        const cx = canvas.width / 2;
-        const cy = canvas.height / 2.2;
-
-        for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = (3.5 + Math.random() * 8.5) * (0.75 + intensity * 0.45);
-          particles.push({
-            x: cx + (Math.random() - 0.5) * 30,
-            y: cy + (Math.random() - 0.5) * 30,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 3.5,
-            size: (4.5 + Math.random() * 6.5) * (0.85 + intensity * 0.25),
-            color: colors[Math.floor(Math.random() * colors.length)],
-            rot: Math.random() * 360,
-            vRot: (Math.random() - 0.5) * 16,
-            gravity: 0.2 + Math.random() * 0.1,
-            alpha: 1
-          });
-        }
-
-        function tick() {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          let alive = 0;
-          for (const p of particles) {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vy += p.gravity;
-            p.vx *= 0.99;
-            p.rot += p.vRot;
-            p.alpha -= 0.011;
-
-            if (p.alpha > 0) {
-              alive++;
-              ctx.save();
-              ctx.globalAlpha = p.alpha;
-              ctx.translate(p.x, p.y);
-              ctx.rotate((p.rot * Math.PI) / 180);
-              ctx.fillStyle = p.color;
-              ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
-              ctx.restore();
-            }
-          }
-          if (alive > 0) {
-            animId = requestAnimationFrame(tick);
-          } else {
-            stop();
-          }
-        }
-        if (!animId) animId = requestAnimationFrame(tick);
-      }
-
-      return { burst, stop };
-    })();
-
-    /*************************************************************************
-     * 3. 상태 관리 및 기본 샘플 데이터 (기본 세트 생성 및 셔플)
-     *************************************************************************/
-    function createDefaultSet() {
-      return {
-        id: 'set_default_' + Date.now(),
-        name: '프리미엄 피규어 에디션',
-        boardRows: 6,
-        boardCols: 5,
-        lastOne: {
-          grade: '라스트원상',
-          name: '스페셜 컬러 ver. 마스터 피규어',
-          image: '',
-          giftImage: '',
-          keepInInbox: true
-        },
-        tiers: [
-          { id: 't_a', grade: 'A상', name: '마스터피스 메인 피규어', qty: 1, highlight: true, keepInInbox: true, image: '', giftImage: '' },
-          { id: 't_b', grade: 'B상', name: '스페셜 흉상 피규어', qty: 2, highlight: true, keepInInbox: true, image: '', giftImage: '' },
-          { id: 't_c', grade: 'C상', name: '오리지널 빅 아크릴 스탠드', qty: 2, highlight: true, keepInInbox: true, image: '', giftImage: '' },
-          { id: 't_d', grade: 'D상', name: '캐릭터 머그컵 컬렉션', qty: 5, highlight: false, keepInInbox: true, image: '', giftImage: '' },
-          { id: 't_e', grade: 'E상', name: '마이크로파이버 타월', qty: 8, highlight: false, keepInInbox: true, image: '', giftImage: '' },
-          { id: 't_f', grade: 'F상', name: '러버 키링 & 스트랩', qty: 12, highlight: false, keepInInbox: true, image: '', giftImage: '' },
-        ],
-        deck: [],
-        history: [],
-        lastOneAwarded: false
-      };
-    }
-
-    function buildShuffledDeck(setObj) {
-      const deck = [];
-      for (const tier of setObj.tiers) {
-        const count = Math.max(0, parseInt(tier.qty, 10) || 0);
-        const giftList = Array.isArray(tier.giftImages) && tier.giftImages.length > 0
-          ? tier.giftImages
-          : (tier.giftImage ? [tier.giftImage] : []);
-        for (let i = 0; i < count; i++) {
-          deck.push({
-            ticketNo: 0,
-            tierId: tier.id,
-            grade: tier.grade,
-            name: tier.name,
-            highlight: !!tier.highlight,
-            keepInInbox: tier.keepInInbox !== false,
-            image: tier.image || '',
-            giftImage: giftList.length > 0 ? giftList[i % giftList.length] : ''
-          });
-        }
-      }
-      // 피셔-예이츠 셔플 (경품 내용을 먼저 완전히 섞음)
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      // 섞인 결과에 1번부터 번호를 새로 부여해 뽑기 판 위치가 매번 진짜 랜덤이 되도록 처리
-      deck.forEach((item, idx) => {
-        item.ticketNo = idx + 1;
-      });
-      return deck;
-    }
-
-    let state = {
-      sets: [],
-      activeSetId: '',
-      soundEnabled: true,
-      inbox: [],
-      ticketBalance: 0
-    };
-
-    const DEV_PIN = '0059';
-    let devMode = false;
-    let pendingDevCallback = null;
-
-    function updateDevSwitchUI() {
-      const track = document.getElementById('dev-switch-track');
-      const thumb = document.getElementById('dev-switch-thumb');
-      if (!track || !thumb) return;
-      if (devMode) {
-        track.className = 'relative inline-flex items-center w-8 h-4 rounded-full bg-emerald-500 transition-colors duration-200';
-        thumb.className = 'inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-4 transition-transform duration-200';
-      } else {
-        track.className = 'relative inline-flex items-center w-8 h-4 rounded-full bg-slate-600 transition-colors duration-200';
-        thumb.className = 'inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-0.5 transition-transform duration-200';
+      } catch (e) {
+        console.error('pushSharedStateToCloud error:', e);
       }
     }
 
