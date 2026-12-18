@@ -853,10 +853,19 @@
           sets: state.sets,
           activeSetId: state.activeSetId
         });
+        // Firestore 단일 문서 1MB(1,048,576 바이트) 제한 체크
+        const approxBytes = new Blob([payload]).size;
+        if (approxBytes > 950000) {
+          showToast(`⚠️ 용량 초과(${Math.round(approxBytes / 1024)}KB / 최대 950KB)! 사진 수를 줄이거나 압축해 주세요.`);
+          return;
+        }
         fsDb.collection('imbao_app').doc('shared_state').set({
           payload,
           updatedAt: Date.now()
-        }).catch(() => {});
+        }).catch((err) => {
+          console.error('Firestore save failed:', err);
+          showToast('⚠️ 클라우드 저장 실패! 용량이 너무 크거나 권한을 확인해 주세요.');
+        });
       } catch (e) {}
     }
 
@@ -1554,8 +1563,8 @@
         .replace(/"/g, '&quot;');
     }
 
-    // 이미지 업로드 시 캔버스로 용량 최적화 (로고 320px / 바코드 720px)
-    function handleImageUpload(file, callback, maxDim = 320, quality = 0.72) {
+    // 이미지 업로드 시 캔버스로 용량 최적화 (로고 240px / 바코드 480px)
+    function handleImageUpload(file, callback, maxDim = 240, quality = 0.65) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -2704,7 +2713,7 @@
             previewEl.innerHTML = `<img src="${dataUrl}" alt="미리보기" class="w-full h-full object-cover" />`;
             clearBtn.classList.remove('hidden');
             showToast('로고 사진이 적용되었습니다.');
-          }, 320, 0.72);
+          }, 240, 0.62);
         });
 
         clearBtn.addEventListener('click', () => {
@@ -2759,7 +2768,7 @@
               if (added === files.length) {
                 showToast(`바코드 사진 ${added}장이 추가되었습니다.`);
               }
-            }, 720, 0.78);
+            }, 480, 0.62);
           });
           giftFileInput.value = '';
         });
@@ -2860,7 +2869,17 @@
       handleImageUpload(file, (dataUrl) => {
         document.getElementById('edit-lastone-url').value = dataUrl;
         document.getElementById('edit-lastone-preview').innerHTML = `<img src="${dataUrl}" alt="미리보기" class="w-full h-full object-cover" />`;
-      }, 320, 0.72);
+      }, 240, 0.62);
+    });
+
+    document.getElementById('edit-lastone-gift-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      handleImageUpload(file, (dataUrl) => {
+        document.getElementById('edit-lastone-gift-url').value = dataUrl;
+        document.getElementById('edit-lastone-gift-preview').innerHTML = `<img src="${dataUrl}" alt="바코드 미리보기" class="w-full h-full object-cover" />`;
+        document.getElementById('btn-clear-lastone-gift').classList.remove('hidden');
+        showToast('라스트원상 바코드 사진이 등록되었습니다.');
+      }, 480, 0.62);
     });
 
     document.getElementById('edit-lastone-gift-file').addEventListener('change', (e) => {
