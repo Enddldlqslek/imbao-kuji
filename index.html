@@ -696,7 +696,7 @@
     </div>
 
     <!-- 커스텀 확인 모달 (confirm() 대체) -->
-    <div id="confirm-modal" class="hidden absolute inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+    <div id="confirm-modal" class="hidden absolute inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
       <div class="w-full max-w-[320px] rounded-2xl bg-navy-900 border border-navy-700 p-5 space-y-4 shadow-2xl">
         <h3 id="confirm-title" class="text-base font-black text-white">확인</h3>
         <p id="confirm-message" class="text-xs text-slate-300 leading-relaxed"></p>
@@ -825,23 +825,29 @@
       return {
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
-        playTearTick: (p) => playTone(260 + p * 320, 0.03, 'triangle', 0.04),
+        playTearTick: (p) => playTone(220 + p * 380, 0.045, 'sawtooth', 0.055),
         playTearRip: () => {
-          playTone(180, 0.14, 'sawtooth', 0.12, 0);
-          playTone(360, 0.18, 'triangle', 0.1, 0.06);
+          playTone(140, 0.18, 'sawtooth', 0.16, 0);
+          playTone(280, 0.16, 'square', 0.1, 0.04);
+          playTone(520, 0.22, 'triangle', 0.12, 0.08);
         },
         playNormalReveal: () => {
-          playTone(523.25, 0.18, 'sine', 0.09, 0);
-          playTone(659.25, 0.25, 'sine', 0.09, 0.1);
+          playTone(523.25, 0.2, 'triangle', 0.12, 0);
+          playTone(659.25, 0.24, 'triangle', 0.12, 0.1);
+          playTone(783.99, 0.3, 'sine', 0.1, 0.2);
         },
         playSuspenseCharge: (dur = 0.9) => {
-          playTone(220, dur * 0.5, 'sawtooth', 0.04, 0);
-          playTone(330, dur * 0.5, 'sawtooth', 0.05, dur * 0.4);
+          playTone(180, dur * 0.5, 'sawtooth', 0.06, 0);
+          playTone(260, dur * 0.5, 'sawtooth', 0.07, dur * 0.28);
+          playTone(360, dur * 0.45, 'triangle', 0.08, dur * 0.55);
         },
-        playEvolvePulse: (ratio) => playTone(380 + ratio * 420, 0.18, 'triangle', 0.09, 0),
+        playEvolvePulse: (ratio) => {
+          playTone(360 + ratio * 460, 0.22, 'sawtooth', 0.09, 0);
+          playTone(540 + ratio * 520, 0.2, 'triangle', 0.08, 0.06);
+        },
         playHighTierFanfare: (isLastOne) => {
-          const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
-          notes.forEach((n, i) => playTone(n, 0.35, 'triangle', 0.11, i * 0.1));
+          const notes = isLastOne ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98] : [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, i) => playTone(n, 0.42, 'triangle', 0.14, i * 0.09));
         },
         startHighTierBGM: () => {},
         stopBGM: () => { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
@@ -2983,8 +2989,9 @@
 
     document.getElementById('btn-detail-delete').addEventListener('click', () => {
       if (!activeDetailInboxId) return;
+      const targetId = activeDetailInboxId;
       openConfirm('항목 삭제', '이 항목을 보관함에서 영구 삭제할까요?', () => {
-        state.inbox = state.inbox.filter(x => x.id !== activeDetailInboxId);
+        state.inbox = (state.inbox || []).filter(x => x.id !== targetId);
         activeDetailInboxId = null;
         saveState();
         document.getElementById('inbox-detail-modal').classList.add('hidden');
