@@ -796,7 +796,7 @@
 
     // 사운드 엔진 (Web Audio API)
     const SoundEngine = (() => {
-      let enabled = true;
+      let enabled = false;
       let ctx = null;
       let bgmTimer = null;
       let savedBgmTime = 0; // 멈춘 위치 기억용
@@ -833,13 +833,18 @@
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
         unlock: () => {
-          getCtx();
+          const c = getCtx();
+          if (c && c.state === 'suspended') {
+            c.resume().catch(() => {});
+          }
         },
         playClick: () => {
           if (!enabled) return;
-          getCtx();
-          playTone(980, 0.055, 'triangle', 0.11, 0);
-          playTone(1480, 0.04, 'sine', 0.07, 0.015);
+          const c = getCtx();
+          if (!c) return;
+          if (c.state === 'suspended') c.resume().catch(() => {});
+          playTone(1046.5, 0.08, 'triangle', 0.18, 0);
+          playTone(1567.98, 0.06, 'sine', 0.12, 0.015);
         },
         playTearTick: (progress = 0) => {
           if (!enabled) return;
@@ -1051,7 +1056,7 @@
       activeSetId: '',
       inbox: [],
       ticketBalance: 0,
-      soundEnabled: true
+      soundEnabled: false
     };
 
     function openIDB() {
@@ -1093,7 +1098,9 @@
         state.sets = [def];
         state.activeSetId = def.id;
       }
-      SoundEngine.setEnabled(state.soundEnabled !== false);
+      // 진입 시 항상 OFF로 시작해 사용자가 한 번 ON을 눌러 오디오 잠금을 풀도록 유도
+      state.soundEnabled = false;
+      SoundEngine.setEnabled(false);
     }
 
     function saveState(skipCloud = false) {
@@ -1595,6 +1602,8 @@
       saveState();
       updateSoundUI();
       if (next) {
+        SoundEngine.unlock();
+        SoundEngine.playClick();
         const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
         const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
         if (!isDrawActive && !isRevealOpen) {
@@ -3121,36 +3130,12 @@
       renderBoard();
       initFirebase();
 
-      // 브라우저 자동재생 정책 대응: 진입 시 즉시 시도 + 최초 click/touchstart 시 BGM 및 오디오 잠금 해제
-      const tryStartAmbient = () => {
-        if (!SoundEngine.isEnabled()) return;
-        const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
-        const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
-        if (!isDrawActive && !isRevealOpen) {
-          SoundEngine.startAmbientBGM();
-        }
-      };
-
-      // PC 등 자동 재생이 허용된 환경에서는 즉시 재생 시도
-      tryStartAmbient();
-
-      let audioUnlocked = false;
-      const unlockAudioAndBGM = () => {
-        if (audioUnlocked) return;
-        audioUnlocked = true;
-        SoundEngine.unlock();
-        tryStartAmbient();
-        window.removeEventListener('touchstart', unlockAudioAndBGM);
-        window.removeEventListener('click', unlockAudioAndBGM);
-      };
-      window.addEventListener('touchstart', unlockAudioAndBGM, { passive: true });
-      window.addEventListener('click', unlockAudioAndBGM);
-
-      // 모든 버튼 클릭 시 또렷한 클릭 효과음 재생
+      // 모든 버튼 클릭 시 오디오 잠금 해제 및 또렷한 클릭 효과음 재생
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('button');
         if (!btn || btn.disabled) return;
-        if (btn.id === 'tear-handle') return;
+        if (btn.id === 'tear-handle' || btn.id === 'btn-sound-toggle') return;
+        if (!SoundEngine.isEnabled()) return;
         SoundEngine.playClick();
       }, true);
     })();
