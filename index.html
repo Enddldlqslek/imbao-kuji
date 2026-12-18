@@ -249,27 +249,22 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm font-black tracking-tight text-white truncate">임바오 쿠지</h1>
-          <div class="flex items-center gap-1.5">
-            <p id="header-set-name" class="text-[11px] text-orange-400 font-medium truncate">임바오 에디션</p>
-            <button id="btn-user-profile" type="button" class="px-1.5 py-0.5 rounded bg-navy-800 border border-navy-700 text-[9px] font-bold text-emerald-300 flex-shrink-0 active:scale-95 transition">
-              👤 <span id="header-user-name">로그인</span>
-            </button>
-          </div>
+          <p id="header-set-name" class="text-[11px] text-orange-400 font-medium truncate">임바오 에디션</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0">
+        <!-- 접속자 닉네임 버튼 -->
+        <button id="btn-user-profile" type="button" class="px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-emerald-300 flex items-center gap-1 active:scale-95 transition">
+          <span>👤</span>
+          <span id="header-user-name">로그인</span>
+        </button>
         <!-- 개발자 모드 토글 스위치 (아이폰 스타일 초록불) -->
         <button id="btn-dev-toggle" type="button" title="개발자 모드" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 active:scale-95 transition">
           <span class="text-[10px] font-black text-slate-300">DEV</span>
           <span id="dev-switch-track" class="relative inline-flex items-center w-8 h-4 rounded-full bg-slate-600 transition-colors duration-200">
             <span id="dev-switch-thumb" class="inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-0.5 transition-transform duration-200"></span>
           </span>
-        </button>
-        <!-- 전체화면 토글 버튼 -->
-        <button id="btn-fullscreen-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs font-bold flex items-center gap-1 active:scale-95 transition">
-          <span id="fs-icon">⛶</span>
-          <span class="text-slate-200">전체</span>
         </button>
         <!-- 사운드 토글 버튼 -->
         <button id="btn-sound-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs font-bold flex items-center gap-1 active:scale-95 transition">
@@ -902,6 +897,7 @@
             <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="1" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+1</button>
             <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="5" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+5</button>
             <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="0" class="btn-grant-user px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-slate-400 text-[10px] font-bold active:scale-95 transition">0장</button>
+            <button type="button" data-delete-name="${escapeHtml(u.name)}" class="btn-delete-user px-2 py-1 rounded-lg bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-[10px] font-bold active:scale-95 transition">삭제</button>
           </div>
         </div>
       `).join('');
@@ -916,6 +912,24 @@
           const nextBal = addVal === 0 ? 0 : curBal + addVal;
           pushUserTicketsToCloud(targetName, nextBal);
           showToast(addVal === 0 ? `${targetName}님 뽑기권이 0장으로 초기화되었습니다.` : `${targetName}님에게 +${addVal}장 지급했습니다!`);
+        });
+      });
+
+      listEl.querySelectorAll('.btn-delete-user').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetName = btn.dataset.deleteName;
+          const uid = sanitizeUserId(targetName);
+          openConfirm('회원 삭제', `'${targetName}' 회원을 목록에서 영구 삭제할까요?`, () => {
+            if (fsDb) {
+              fsDb.collection('imbao_users').doc(uid).delete()
+                .then(() => {
+                  showToast(`${targetName}님이 목록에서 삭제되었습니다.`);
+                })
+                .catch(() => {
+                  showToast('삭제 중 오류가 발생했습니다.');
+                });
+            }
+          });
         });
       });
     }
@@ -1611,27 +1625,6 @@
       saveState();
       updateSoundUI();
       showToast(next ? '효과음이 켜졌습니다.' : '효과음이 음소거되었습니다.');
-    });
-
-    // 전체화면 토글 (안드로이드/PC 브라우저용)
-    document.getElementById('btn-fullscreen-toggle').addEventListener('click', () => {
-      const docEl = document.documentElement;
-      const isFull = document.fullscreenElement || document.webkitFullscreenElement;
-      if (!isFull) {
-        if (docEl.requestFullscreen) {
-          docEl.requestFullscreen().catch(() => showToast('홈 화면에 추가하면 전체화면으로 열립니다.'));
-        } else if (docEl.webkitRequestFullscreen) {
-          docEl.webkitRequestFullscreen();
-        } else {
-          showToast('아이폰은 공유(↑) → 홈 화면에 추가를 이용하세요.');
-        }
-      } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        }
-      }
     });
 
     /*************************************************************************
