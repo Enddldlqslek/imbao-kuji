@@ -16,7 +16,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-
+  <!-- Firebase SDK (Compat - 기존 스크립트 구조와 100% 안전하게 호환) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -247,11 +249,23 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm font-black tracking-tight text-white truncate">임바오 쿠지</h1>
-          <p id="header-set-name" class="text-[11px] text-orange-400 font-medium truncate">임바오 에디션</p>
+          <div class="flex items-center gap-1.5">
+            <p id="header-set-name" class="text-[11px] text-orange-400 font-medium truncate">임바오 에디션</p>
+            <button id="btn-user-profile" type="button" class="px-1.5 py-0.5 rounded bg-navy-800 border border-navy-700 text-[9px] font-bold text-emerald-300 flex-shrink-0 active:scale-95 transition">
+              👤 <span id="header-user-name">로그인</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0">
+        <!-- 개발자 모드 토글 스위치 (아이폰 스타일 초록불) -->
+        <button id="btn-dev-toggle" type="button" title="개발자 모드" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 active:scale-95 transition">
+          <span class="text-[10px] font-black text-slate-300">DEV</span>
+          <span id="dev-switch-track" class="relative inline-flex items-center w-8 h-4 rounded-full bg-slate-600 transition-colors duration-200">
+            <span id="dev-switch-thumb" class="inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-0.5 transition-transform duration-200"></span>
+          </span>
+        </button>
         <!-- 전체화면 토글 버튼 -->
         <button id="btn-fullscreen-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs font-bold flex items-center gap-1 active:scale-95 transition">
           <span id="fs-icon">⛶</span>
@@ -342,9 +356,14 @@
         <!-- 뽑기 준비 화면 (장수 선택 + 직접 뽑기 판 확장) -->
         <div id="draw-setup-view" class="flex-1 flex flex-col gap-2.5 min-h-0">
           <div class="text-center space-y-1 flex-shrink-0">
-            <span class="inline-block px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-neon-blue text-xs font-bold">
-              남은 티켓: <span id="draw-remaining-count" class="text-gold-400">30</span>장
-            </span>
+            <div class="flex items-center justify-center gap-2">
+              <span class="inline-block px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-neon-blue text-xs font-bold">
+                남은 티켓: <span id="draw-remaining-count" class="text-gold-400">30</span>장
+              </span>
+              <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                보유 뽑기권: <span id="draw-ticket-balance" class="text-emerald-200 font-black">0</span>장
+              </span>
+            </div>
             <h2 class="text-lg font-black text-white tracking-tight">뽑을 티켓을 직접 골라보세요!</h2>
           </div>
 
@@ -508,30 +527,54 @@
 
       <!-- ================= 탭 4: 설정(커스텀) ================= -->
       <section id="tab-settings" class="hidden p-4 space-y-4">
-        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-black text-white">세트 관리</h2>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-new-set" type="button" class="px-2.5 py-1.5 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-400 text-xs font-black active:scale-95 transition">+ 새 세트</button>
-              <button id="btn-delete-set" type="button" class="px-2.5 py-1.5 rounded-xl bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-xs font-bold active:scale-95 transition">삭제</button>
+        <!-- 개발자 전용: 회원별 실시간 뽑기권 지급 및 관리 -->
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-500/15 to-navy-900 border border-emerald-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-black text-emerald-300">🎟️ 실시간 뽑기권 지급 / 관리</h2>
+              <p class="text-[11px] text-slate-400">내 보유 뽑기권: <span id="settings-ticket-balance" class="text-emerald-300 font-black text-sm">0</span>장</p>
             </div>
+            <button id="btn-ticket-reset" type="button" class="px-2.5 py-1 rounded-lg bg-navy-950 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition">내꺼 0장</button>
           </div>
-
-          <select id="settings-set-select" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400"></select>
-
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold text-slate-400">세트 이름</label>
-            <input id="edit-set-name" type="text" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="예: 임바오 에디션" />
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-add-tickets="1" class="btn-add-tickets py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black active:scale-95 transition">+1장</button>
+            <button type="button" data-add-tickets="5" class="btn-add-tickets py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black active:scale-95 transition">+5장</button>
+            <button type="button" data-add-tickets="10" class="btn-add-tickets py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black active:scale-95 transition">+10장</button>
           </div>
-
-          <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <input id="input-set-tickets" type="number" min="0" inputmode="numeric" placeholder="직접 입력" class="flex-1 rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400" />
+            <button id="btn-apply-tickets" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-navy-950 text-xs font-black active:scale-95 transition">내 수량 설정</button>
+          </div>
+          <!-- 회원별 실시간 지급 목록 -->
+          <div class="pt-2.5 border-t border-emerald-500/25 space-y-2">
             <div class="flex items-center justify-between">
-              <label class="text-[11px] font-bold text-slate-400">뽑기 판 크기 (세로 × 가로)</label>
-              <span id="edit-grid-total-label" class="text-[11px] font-black text-gold-400">총 30장</span>
+              <span class="text-[11px] font-black text-emerald-200">👥 접속한 회원별 지급</span>
+              <span id="cloud-sync-status" class="text-[9px] font-bold text-emerald-400">● 실시간 연결됨</span>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="edit-board-rows" type="number" min="1" max="30" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="세로 줄 수" />
-              <input id="edit-board-cols" type="number" min="1" max="10" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400" placeholder="가로 칸 수" />
+            <div id="cloud-users-list" class="space-y-1.5 max-h-48 overflow-y-auto no-scrollbar">
+              <div class="text-[11px] text-slate-400 text-center py-2">회원 목록을 불러오는 중...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 세트 선택 및 뽑기 판 크기 설정 -->
+        <div class="rounded-2xl bg-navy-900 border border-navy-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">쿠지 세트 관리</h3>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-new-set" type="button" class="px-2.5 py-1 rounded-lg bg-gold-500/20 border border-gold-400/50 text-gold-400 text-[10px] font-black active:scale-95 transition">+ 새 세트</button>
+              <button id="btn-delete-set" type="button" class="px-2.5 py-1 rounded-lg bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-[10px] font-bold active:scale-95 transition">삭제</button>
+            </div>
+          </div>
+          <select id="settings-set-select" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400"></select>
+          <input id="edit-set-name" type="text" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs text-white outline-none focus:border-gold-400" placeholder="세트 이름 입력" />
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-navy-800/70">
+            <span class="text-[11px] font-bold text-slate-300">뽑기 판 크기</span>
+            <div class="flex items-center gap-1.5">
+              <input id="edit-board-rows" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded-lg bg-navy-950 border border-navy-700 px-2 py-1 text-center text-xs font-black text-white outline-none focus:border-gold-400" />
+              <span class="text-xs text-slate-400 font-bold">×</span>
+              <input id="edit-board-cols" type="number" min="1" max="10" inputmode="numeric" class="w-14 rounded-lg bg-navy-950 border border-navy-700 px-2 py-1 text-center text-xs font-black text-white outline-none focus:border-gold-400" />
+              <span id="edit-grid-total-label" class="text-[11px] font-black text-gold-400 ml-1">총 30장</span>
             </div>
           </div>
         </div>
@@ -669,35 +712,53 @@
       </div>
     </div>
 
-    <!-- 보관함 상세 뷰어 모달 (기프티콘 바코드 스캔용) -->
-    <div id="inbox-detail-modal" class="hidden absolute inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] max-h-[90dvh] overflow-y-auto no-scrollbar rounded-3xl bg-navy-900 border border-navy-700 p-4 space-y-3.5 shadow-2xl">
+    <!-- 개발자 모드 비밀번호 입력 모달 -->
+    <div id="dev-pin-modal" class="hidden absolute inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full max-w-[300px] rounded-2xl bg-navy-900 border border-navy-700 p-5 space-y-4 shadow-2xl">
+        <div class="text-center space-y-1">
+          <h3 class="text-base font-black text-white">🔐 개발자 모드 인증</h3>
+          <p class="text-[11px] text-slate-400">비밀번호 4자리를 입력하세요.</p>
+        </div>
+        <input id="input-dev-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2.5 text-center text-lg font-black tracking-[0.5em] text-gold-400 outline-none focus:border-emerald-400" />
+        <p id="dev-pin-error" class="hidden text-center text-[11px] font-bold text-neon-coral">비밀번호가 올바르지 않습니다.</p>
+        <div class="flex gap-2">
+          <button id="btn-dev-pin-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-navy-800 text-slate-300 text-xs font-bold active:scale-95 transition">취소</button>
+          <button id="btn-dev-pin-ok" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-navy-950 text-xs font-black active:scale-95 transition">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 닉네임(사용자) 입력 모달 -->
+    <div id="user-name-modal" class="hidden absolute inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="w-full max-w-[300px] rounded-2xl bg-navy-900 border border-emerald-500/50 p-5 space-y-4 shadow-2xl">
+        <div class="text-center space-y-1">
+          <div class="text-2xl mb-1">🐼</div>
+          <h3 class="text-base font-black text-white">닉네임을 입력하세요</h3>
+          <p class="text-[11px] text-slate-400">본인만의 뽑기권과 실시간 연동됩니다.</p>
+        </div>
+        <input id="input-user-name" type="text" maxlength="12" placeholder="" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2.5 text-center text-sm font-black text-white outline-none focus:border-emerald-400" />
+        <button id="btn-user-name-save" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-navy-950 text-xs font-black active:scale-95 transition">시작하기</button>
+      </div>
+    </div>
+
+    <!-- 보관함 상세 보기 모달 -->
+    <div id="inbox-detail-modal" class="hidden absolute inset-0 z-[72] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] rounded-2xl bg-navy-900 border border-navy-700 p-4 space-y-3 shadow-2xl">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 mb-1">
-              <span id="detail-grade-badge" class="px-2 py-0.5 rounded text-[10px] font-black">A상</span>
-              <span id="detail-set-name" class="text-[10px] text-slate-400 truncate">세트 이름</span>
+              <span id="detail-grade-badge" class="px-2 py-0.5 rounded text-[10px] font-black bg-gold-400 text-navy-950">A상</span>
+              <span id="detail-set-name" class="text-[10px] text-slate-400 truncate"></span>
             </div>
-            <h3 id="detail-prize-name" class="text-base font-black text-white leading-snug">경품 이름</h3>
+            <h3 id="detail-prize-name" class="text-base font-black text-white leading-tight">경품 이름</h3>
             <p id="detail-date-text" class="text-[10px] text-slate-500 mt-0.5"></p>
           </div>
-          <button id="btn-detail-close" type="button" class="w-8 h-8 rounded-full bg-navy-800 border border-navy-700 text-slate-300 text-sm font-black flex items-center justify-center flex-shrink-0 active:scale-95 transition">✕</button>
+          <button id="btn-detail-close" type="button" class="w-7 h-7 rounded-lg bg-navy-800 text-slate-300 text-xs font-black flex items-center justify-center active:scale-95 transition">✕</button>
         </div>
-
-        <!-- 흰 배경 이미지 영역 (바코드 스캔 최적화) -->
-        <div id="detail-image-wrap" class="w-full min-h-[180px] rounded-2xl bg-white p-3 flex items-center justify-center overflow-hidden shadow-inner">
-          <!-- JS로 이미지 렌더링 -->
-        </div>
-
-        <p class="text-[10px] text-center text-slate-400">기프티콘 바코드 인식 시 화면 밝기를 최대로 올려주세요.</p>
-
+        <div id="detail-image-wrap" class="w-full min-h-[160px] rounded-2xl bg-white p-2 flex items-center justify-center overflow-hidden"></div>
         <div class="flex gap-2">
-          <button id="btn-detail-toggle-used" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-navy-950 text-xs font-black active:scale-95 transition">
-            사용 완료 처리
-          </button>
-          <button id="btn-detail-delete" type="button" class="px-4 py-3 rounded-xl bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-xs font-black active:scale-95 transition">
-            삭제
-          </button>
+          <button id="btn-detail-toggle-used" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-navy-950 text-xs font-black active:scale-95 transition">사용 완료 처리</button>
+          <button id="btn-detail-delete" type="button" class="px-3.5 py-3 rounded-xl bg-neon-coral/15 border border-neon-coral/40 text-neon-coral text-xs font-bold active:scale-95 transition">삭제</button>
         </div>
       </div>
     </div>
@@ -705,24 +766,208 @@
 
   <script>
     /*************************************************************************
-     * 1. Web Audio API 효과음 / BGM 엔진 & 햅틱 진동 유틸
+     * 3. 상태 관리 및 기본 샘플 데이터 (IndexedDB 대용량 저장소 + Firebase 실시간 연동)
      *************************************************************************/
-    const triggerVibrate = (pattern) => {
+    const STORAGE_KEY = 'ichiban_kuji_custom_app_v1';
+    const USER_NAME_KEY = 'imbao_kuji_user_name_v1';
+    const IDB_NAME = 'ImbaoKujiDB';
+    const IDB_STORE = 'appState';
+
+    // Firebase 설정 (imbao-kuji)
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBb87H_pX1mhIqAfRsM3pb5c3i8FbvxTZ0",
+      authDomain: "imbao-kuji.firebaseapp.com",
+      projectId: "imbao-kuji",
+      storageBucket: "imbao-kuji.firebasestorage.app",
+      messagingSenderId: "700200657947",
+      appId: "1:700200657947:web:25f6bd3428a5950e9ac4be"
+    };
+
+    let fsDb = null;
+    let currentUserName = '';
+    let cloudUsersCache = {};
+    let isApplyingRemote = false;
+
+    function sanitizeUserId(name) {
+      return encodeURIComponent((name || 'guest').trim().toLowerCase()).replace(/%/g, '_');
+    }
+
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined') return;
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        fsDb = firebase.firestore();
+        const statusEl = document.getElementById('cloud-sync-status');
+        if (statusEl) statusEl.textContent = '● 실시간 연결됨';
+
+        // 1) 공용 쿠지판 실시간 구독
+        fsDb.collection('imbao_app').doc('shared_state').onSnapshot((doc) => {
+          if (!doc.exists) return;
+          const data = doc.data();
+          if (data && data.payload) {
+            try {
+              const parsed = JSON.parse(data.payload);
+              if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
+                isApplyingRemote = true;
+                state.sets = parsed.sets;
+                state.activeSetId = parsed.activeSetId || parsed.sets[0].id;
+                saveState(true);
+                renderBoard();
+                if (!document.getElementById('tab-draw').classList.contains('hidden')) {
+                  renderDrawSetup();
+                }
+                isApplyingRemote = false;
+              }
+            } catch (e) {}
+          }
+        }, () => {
+          if (statusEl) statusEl.textContent = '○ 오프라인 모드';
+        });
+
+        // 2) 전체 회원 뽑기권 목록 실시간 구독 (개발자 지급용)
+        fsDb.collection('imbao_users').onSnapshot((snap) => {
+          const map = {};
+          snap.forEach((doc) => {
+            map[doc.id] = doc.data();
+          });
+          cloudUsersCache = map;
+          renderCloudUsersList();
+          // 내 뽑기권 실시간 반영
+          if (currentUserName) {
+            const myId = sanitizeUserId(currentUserName);
+            if (map[myId] && typeof map[myId].ticketBalance === 'number') {
+              const prev = state.ticketBalance;
+              state.ticketBalance = Math.max(0, map[myId].ticketBalance);
+              updateTicketBalanceUI();
+              if (state.ticketBalance > prev) {
+                showToast(`🎟️ 뽑기권 ${state.ticketBalance - prev}장이 도착했습니다!`);
+                triggerVibrate([30, 40, 60]);
+              }
+            }
+          }
+        }, () => {});
+      } catch (e) {}
+    }
+
+    function pushSharedStateToCloud() {
+      if (!fsDb || isApplyingRemote) return;
+      try {
+        const payload = JSON.stringify({
+          sets: state.sets,
+          activeSetId: state.activeSetId
+        });
+        fsDb.collection('imbao_app').doc('shared_state').set({
+          payload,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function pushUserTicketsToCloud(userName, newBalance) {
+      if (!fsDb || !userName) return;
+      const uid = sanitizeUserId(userName);
+      fsDb.collection('imbao_users').doc(uid).set({
+        name: userName,
+        ticketBalance: Math.max(0, parseInt(newBalance, 10) || 0),
+        updatedAt: Date.now()
+      }, { merge: true }).catch(() => {});
+    }
+
+    function updateTicketBalanceUI() {
+      const bal = Math.max(0, state.ticketBalance || 0);
+      const drawEl = document.getElementById('draw-ticket-balance');
+      if (drawEl) drawEl.textContent = bal;
+      const setEl = document.getElementById('settings-ticket-balance');
+      if (setEl) setEl.textContent = bal;
+      updateDrawCountUI();
+    }
+
+    function renderCloudUsersList() {
+      const listEl = document.getElementById('cloud-users-list');
+      if (!listEl) return;
+      const entries = Object.values(cloudUsersCache).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">아직 등록된 회원이 없습니다.</div>`;
+        return;
+      }
+      listEl.innerHTML = entries.map(u => `
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-navy-950/90 border border-navy-800 px-2.5 py-2">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-white truncate">${escapeHtml(u.name)}</div>
+            <div class="text-[10px] font-bold text-emerald-300">보유: ${Math.max(0, u.ticketBalance || 0)}장</div>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="1" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+1</button>
+            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="5" class="btn-grant-user px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-black active:scale-95 transition">+5</button>
+            <button type="button" data-grant-name="${escapeHtml(u.name)}" data-grant-add="0" class="btn-grant-user px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-slate-400 text-[10px] font-bold active:scale-95 transition">0장</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.btn-grant-user').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetName = btn.dataset.grantName;
+          const addVal = parseInt(btn.dataset.grantAdd, 10);
+          const uid = sanitizeUserId(targetName);
+          const curBal = (cloudUsersCache[uid] && typeof cloudUsersCache[uid].ticketBalance === 'number')
+            ? cloudUsersCache[uid].ticketBalance : 0;
+          const nextBal = addVal === 0 ? 0 : curBal + addVal;
+          pushUserTicketsToCloud(targetName, nextBal);
+          showToast(addVal === 0 ? `${targetName}님 뽑기권이 0장으로 초기화되었습니다.` : `${targetName}님에게 +${addVal}장 지급했습니다!`);
+        });
+      });
+    }
+
+    function openUserNameModal() {
+      const input = document.getElementById('input-user-name');
+      input.value = currentUserName || '';
+      document.getElementById('user-name-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function saveUserName() {
+      const val = document.getElementById('input-user-name').value.trim();
+      if (!val) {
+        showToast('닉네임을 입력해 주세요.');
+        return;
+      }
+      currentUserName = val;
+      try { localStorage.setItem(USER_NAME_KEY, val); } catch (e) {}
+      document.getElementById('header-user-name').textContent = val;
+      document.getElementById('user-name-modal').classList.add('hidden');
+      const uid = sanitizeUserId(val);
+      if (cloudUsersCache[uid] && typeof cloudUsersCache[uid].ticketBalance === 'number') {
+        state.ticketBalance = Math.max(0, cloudUsersCache[uid].ticketBalance);
+      } else {
+        pushUserTicketsToCloud(val, state.ticketBalance || 0);
+      }
+      updateTicketBalanceUI();
+      showToast(`${val}님 환영합니다!`);
+    }
+
+    document.getElementById('btn-user-profile').addEventListener('click', openUserNameModal);
+    document.getElementById('btn-user-name-save').addEventListener('click', saveUserName);
+    document.getElementById('input-user-name').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveUserName();
+    });
+
+    function triggerVibrate(pattern) {
       try {
         if (navigator.vibrate) navigator.vibrate(pattern);
       } catch (e) {}
-    };
+    }
 
     const SoundEngine = (() => {
-      let ctx = null;
       let enabled = true;
+      let ctx = null;
       let bgmTimer = null;
-      let lastTickTime = 0;
 
       function ensureCtx() {
         if (!ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) ctx = new AudioCtx();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
         }
         if (ctx && ctx.state === 'suspended') {
           ctx.resume().catch(() => {});
@@ -730,94 +975,64 @@
         return ctx;
       }
 
-      function isEnabled() {
-        return enabled;
+      function playTone(freq, duration = 0.1, type = 'sine', vol = 0.08) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        try {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime);
+          gain.gain.setValueAtTime(vol, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + duration);
+        } catch (e) {}
       }
 
-      function setEnabled(val) {
-        enabled = !!val;
+      function isEnabled() { return enabled; }
+      function setEnabled(v) {
+        enabled = !!v;
         if (!enabled) stopBGM();
       }
-
-      function playTone(freq, duration = 0.08, type = 'sine', vol = 0.12, slideTo = null) {
-        if (!enabled) return;
-        const c = ensureCtx();
-        if (!c) return;
-        const now = c.currentTime;
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-        osc.connect(gain);
-        gain.connect(c.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      }
-
-      function playClick() {
-        playTone(680, 0.045, 'triangle', 0.09, 420);
-      }
-
-      function playTearTick(progress) {
-        if (!enabled) return;
-        const nowMs = performance.now();
-        if (nowMs - lastTickTime < 55) return;
-        lastTickTime = nowMs;
-        playTone(220 + progress * 380, 0.03, 'square', 0.04, 140);
-      }
-
+      function playClick() { playTone(620, 0.04, 'triangle', 0.04); }
+      function playTearTick(p) { playTone(180 + p * 220, 0.03, 'square', 0.02); }
       function playTearRip() {
+        playTone(420, 0.08, 'sawtooth', 0.06);
+        setTimeout(() => playTone(680, 0.12, 'triangle', 0.07), 50);
+      }
+      function playSuspenseCharge(sec = 0.9) {
         if (!enabled) return;
         const c = ensureCtx();
         if (!c) return;
-        const now = c.currentTime;
-        const bufferSize = Math.floor(c.sampleRate * 0.22);
-        const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-        }
-        const noise = c.createBufferSource();
-        noise.buffer = buffer;
-        const filter = c.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1400, now);
-        filter.frequency.exponentialRampToValueAtTime(520, now + 0.22);
-        const gain = c.createGain();
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(c.destination);
-        noise.start(now);
+        try {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, c.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(520, c.currentTime + sec);
+          gain.gain.setValueAtTime(0.03, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + sec);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + sec);
+        } catch (e) {}
       }
-
-      function playSuspenseCharge(duration = 0.9) {
-        if (!enabled) return;
-        playTone(180, duration, 'sawtooth', 0.055, 620);
+      function playEvolvePulse(ratio) {
+        playTone(320 + ratio * 480, 0.18, 'triangle', 0.09);
       }
-
-      function playEvolvePulse(ratio = 0.5) {
-        if (!enabled) return;
-        const base = 360 + ratio * 520;
-        playTone(base, 0.16, 'triangle', 0.14, base * 1.45);
-        playTone(base * 1.5, 0.18, 'sine', 0.09, base * 2);
-      }
-
       function playNormalReveal() {
-        if (!enabled) return;
-        playTone(440, 0.14, 'triangle', 0.12);
-        setTimeout(() => playTone(554, 0.18, 'triangle', 0.12), 90);
+        playTone(523, 0.12, 'sine', 0.07);
+        setTimeout(() => playTone(659, 0.18, 'sine', 0.07), 90);
       }
-
       function playHighTierFanfare(isLastOne = false) {
-        if (!enabled) return;
-        const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
+        const notes = isLastOne ? [523, 659, 784, 1046, 1318] : [440, 554, 659, 880];
         notes.forEach((n, idx) => {
-          setTimeout(() => playTone(n, 0.26, 'triangle', 0.14), idx * 95);
+          setTimeout(() => playTone(n, 0.25, 'triangle', 0.1), idx * 90);
         });
       }
 
@@ -868,10 +1083,6 @@
     /*************************************************************************
      * 3. 상태 관리 및 기본 샘플 데이터 (IndexedDB 대용량 저장소 + localStorage 호환)
      *************************************************************************/
-    const STORAGE_KEY = 'ichiban_kuji_custom_app_v1';
-    const IDB_NAME = 'ImbaoKujiDB';
-    const IDB_STORE = 'appState';
-
     const KujiDB = (() => {
       let dbPromise = null;
       function open() {
@@ -921,6 +1132,7 @@
         if (idbData && Array.isArray(idbData.sets) && idbData.sets.length > 0) {
           state = idbData;
           if (!Array.isArray(state.inbox)) state.inbox = [];
+          if (typeof state.ticketBalance !== 'number') state.ticketBalance = 0;
           SoundEngine.setEnabled(state.soundEnabled !== false);
           return;
         }
@@ -934,6 +1146,7 @@
           if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
             state = parsed;
             if (!Array.isArray(state.inbox)) state.inbox = [];
+            if (typeof state.ticketBalance !== 'number') state.ticketBalance = 0;
             SoundEngine.setEnabled(state.soundEnabled !== false);
             await KujiDB.set(STORAGE_KEY, state);
             return;
@@ -947,12 +1160,13 @@
         sets: [defSet],
         activeSetId: defSet.id,
         soundEnabled: true,
-        inbox: []
+        inbox: [],
+        ticketBalance: 0
       };
-      saveState();
+      SoundEngine.setEnabled(true);
     }
 
-    function saveState() {
+    function saveState(skipCloud = false) {
       // IndexedDB에 비동기 대용량 저장 (용량 제한 사실상 없음)
       KujiDB.set(STORAGE_KEY, state).then((ok) => {
         if (!ok) showToast('⚠️ 기기 저장소에 데이터를 기록하지 못했습니다.');
@@ -961,6 +1175,12 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+      if (!skipCloud) {
+        pushSharedStateToCloud();
+        if (currentUserName) {
+          pushUserTicketsToCloud(currentUserName, state.ticketBalance || 0);
+        }
+      }
       return true;
     }
 
@@ -1118,8 +1338,80 @@
       sets: [],
       activeSetId: '',
       soundEnabled: true,
-      inbox: []
+      inbox: [],
+      ticketBalance: 0
     };
+
+    const DEV_PIN = '0059';
+    let devMode = false;
+    let pendingDevCallback = null;
+
+    function updateDevSwitchUI() {
+      const track = document.getElementById('dev-switch-track');
+      const thumb = document.getElementById('dev-switch-thumb');
+      if (!track || !thumb) return;
+      if (devMode) {
+        track.className = 'relative inline-flex items-center w-8 h-4 rounded-full bg-emerald-500 transition-colors duration-200';
+        thumb.className = 'inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-4 transition-transform duration-200';
+      } else {
+        track.className = 'relative inline-flex items-center w-8 h-4 rounded-full bg-slate-600 transition-colors duration-200';
+        thumb.className = 'inline-block w-3 h-3 rounded-full bg-white shadow transform translate-x-0.5 transition-transform duration-200';
+      }
+    }
+
+    function openDevPinModal(onSuccess) {
+      pendingDevCallback = onSuccess || null;
+      const input = document.getElementById('input-dev-pin');
+      const err = document.getElementById('dev-pin-error');
+      input.value = '';
+      err.classList.add('hidden');
+      document.getElementById('dev-pin-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function verifyDevPin() {
+      const val = document.getElementById('input-dev-pin').value.trim();
+      if (val === DEV_PIN) {
+        devMode = true;
+        updateDevSwitchUI();
+        document.getElementById('dev-pin-modal').classList.add('hidden');
+        showToast('개발자 모드가 활성화되었습니다.');
+        triggerVibrate([20, 30]);
+        if (pendingDevCallback) {
+          const cb = pendingDevCallback;
+          pendingDevCallback = null;
+          cb();
+        }
+      } else {
+        document.getElementById('dev-pin-error').classList.remove('hidden');
+        triggerVibrate([40, 40]);
+      }
+    }
+
+    document.getElementById('btn-dev-toggle').addEventListener('click', () => {
+      if (devMode) {
+        devMode = false;
+        updateDevSwitchUI();
+        showToast('개발자 모드가 비활성화되었습니다.');
+        const settingsTab = document.getElementById('tab-settings');
+        if (settingsTab && !settingsTab.classList.contains('hidden')) {
+          switchTab('board');
+        }
+      } else {
+        openDevPinModal();
+      }
+    });
+
+    document.getElementById('btn-dev-pin-cancel').addEventListener('click', () => {
+      document.getElementById('dev-pin-modal').classList.add('hidden');
+      pendingDevCallback = null;
+    });
+
+    document.getElementById('btn-dev-pin-ok').addEventListener('click', verifyDevPin);
+
+    document.getElementById('input-dev-pin').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyDevPin();
+    });
 
     // 현재 회차 뽑기 세션 상태
     let drawSession = {
@@ -1280,6 +1572,11 @@
      * 5. 탭 네비게이션
      *************************************************************************/
     function switchTab(tabName) {
+      if (tabName === 'settings' && !devMode) {
+        openDevPinModal(() => switchTab('settings'));
+        return;
+      }
+
       document.getElementById('tab-board').classList.toggle('hidden', tabName !== 'board');
       document.getElementById('tab-draw').classList.toggle('hidden', tabName !== 'draw');
       document.getElementById('tab-inbox').classList.toggle('hidden', tabName !== 'inbox');
@@ -1473,18 +1770,22 @@
     function renderDrawSetup() {
       const setObj = getActiveSet();
       const rem = setObj.deck.length;
+      const balance = Math.max(0, state.ticketBalance || 0);
+      const maxAllowed = Math.min(rem, balance);
 
       document.getElementById('draw-setup-view').classList.remove('hidden');
       document.getElementById('draw-active-view').classList.add('hidden');
       document.getElementById('draw-summary-view').classList.add('hidden');
 
       document.getElementById('draw-remaining-count').textContent = rem;
+      const balanceEl = document.getElementById('draw-ticket-balance');
+      if (balanceEl) balanceEl.textContent = balance;
       document.getElementById('draw-empty-alert').classList.toggle('hidden', rem > 0);
 
       const customInput = document.getElementById('input-custom-count');
-      customInput.max = Math.max(1, rem);
-      if (rem > 0) {
-        const cur = Math.max(1, Math.min(rem, parseInt(customInput.value, 10) || 1));
+      customInput.max = Math.max(1, maxAllowed || rem);
+      if (maxAllowed > 0) {
+        const cur = Math.max(1, Math.min(maxAllowed, parseInt(customInput.value, 10) || 1));
         customInput.value = cur;
         if (drawSession.mode === 'custom') drawSession.selectedCount = cur;
       }
@@ -1492,6 +1793,9 @@
       // 남아있는 티켓 번호만 유지
       const validNos = new Set(setObj.deck.map(t => t.ticketNo));
       drawSession.pickedTicketNos = drawSession.pickedTicketNos.filter(no => validNos.has(no));
+      if (drawSession.pickedTicketNos.length > maxAllowed) {
+        drawSession.pickedTicketNos = drawSession.pickedTicketNos.slice(0, maxAllowed);
+      }
 
       updateDrawCountUI();
       renderTicketPickGrid();
@@ -1609,7 +1913,9 @@
 
       const setObj = getActiveSet();
       const rem = setObj.deck.length;
-      const targetCount = isSingle ? 1 : Math.min(rem, Math.max(1, drawSession.selectedCount));
+      const balance = Math.max(0, state.ticketBalance || 0);
+      const maxAllowed = Math.min(rem, balance);
+      const targetCount = maxAllowed === 0 ? 0 : (isSingle ? 1 : Math.min(maxAllowed, Math.max(1, drawSession.selectedCount)));
 
       // 선택한 장수가 목표보다 많으면 초과분 자르기
       if (drawSession.pickedTicketNos.length > targetCount) {
@@ -1617,11 +1923,13 @@
       }
 
       const startBtn = document.getElementById('btn-start-draw');
-      const ready = rem > 0 && drawSession.pickedTicketNos.length === targetCount;
+      const ready = rem > 0 && balance > 0 && targetCount > 0 && drawSession.pickedTicketNos.length === targetCount;
       startBtn.disabled = !ready;
       startBtn.classList.toggle('opacity-40', !ready);
       if (rem === 0) {
         startBtn.textContent = '남은 쿠지가 없습니다';
+      } else if (balance === 0) {
+        startBtn.textContent = '보유 뽑기권이 없습니다';
       } else if (ready) {
         startBtn.textContent = `선택한 ${targetCount}장 뜯으러 가기!`;
       } else {
@@ -1641,8 +1949,10 @@
     });
 
     function setCustomCount(val) {
-      const rem = Math.max(1, getActiveSet().deck.length);
-      const clamped = Math.max(1, Math.min(rem, parseInt(val, 10) || 1));
+      const rem = getActiveSet().deck.length;
+      const balance = Math.max(0, state.ticketBalance || 0);
+      const maxAllowed = Math.max(1, Math.min(rem, balance));
+      const clamped = Math.max(1, Math.min(maxAllowed, parseInt(val, 10) || 1));
       drawSession.mode = 'custom';
       drawSession.selectedCount = clamped;
       document.getElementById('input-custom-count').value = clamped;
@@ -1716,9 +2026,15 @@
     document.getElementById('btn-start-draw').addEventListener('click', () => {
       const setObj = getActiveSet();
       const rem = setObj.deck.length;
+      const balance = Math.max(0, state.ticketBalance || 0);
       if (rem === 0) return;
+      if (balance === 0) {
+        showToast('보유 뽑기권이 부족합니다.');
+        return;
+      }
 
-      const targetCount = drawSession.mode === 'single' ? 1 : Math.min(rem, Math.max(1, drawSession.selectedCount));
+      const maxAllowed = Math.min(rem, balance);
+      const targetCount = drawSession.mode === 'single' ? 1 : Math.min(maxAllowed, Math.max(1, drawSession.selectedCount));
       if (drawSession.pickedTicketNos.length !== targetCount) {
         showToast(`판에서 ${targetCount}장을 선택해 주세요.`);
         return;
@@ -1732,6 +2048,7 @@
         }
       }
 
+      state.ticketBalance = Math.max(0, balance - picked.length);
       drawSession.pickedTicketNos = [];
       drawSession.queue = picked;
       drawSession.currentIndex = 0;
@@ -2286,6 +2603,9 @@
 
     function renderSettings() {
       const active = getActiveSet();
+      const settingsBalanceEl = document.getElementById('settings-ticket-balance');
+      if (settingsBalanceEl) settingsBalanceEl.textContent = Math.max(0, state.ticketBalance || 0);
+
       const select = document.getElementById('settings-set-select');
       select.innerHTML = state.sets.map(s =>
         `<option value="${escapeHtml(s.id)}" ${s.id === active.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
@@ -2464,6 +2784,36 @@
         });
       });
     }
+
+    // 개발자 전용: 보유 뽑기권 지급 및 관리 버튼 이벤트
+    document.querySelectorAll('.btn-add-tickets').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const add = parseInt(btn.dataset.addTickets, 10) || 0;
+        state.ticketBalance = Math.max(0, (state.ticketBalance || 0) + add);
+        saveState();
+        const el = document.getElementById('settings-ticket-balance');
+        if (el) el.textContent = state.ticketBalance;
+        showToast(`뽑기권 ${add}장이 지급되었습니다. (보유: ${state.ticketBalance}장)`);
+      });
+    });
+
+    document.getElementById('btn-apply-tickets').addEventListener('click', () => {
+      const val = Math.max(0, parseInt(document.getElementById('input-set-tickets').value, 10) || 0);
+      state.ticketBalance = val;
+      saveState();
+      const el = document.getElementById('settings-ticket-balance');
+      if (el) el.textContent = state.ticketBalance;
+      document.getElementById('input-set-tickets').value = '';
+      showToast(`보유 뽑기권이 ${val}장으로 설정되었습니다.`);
+    });
+
+    document.getElementById('btn-ticket-reset').addEventListener('click', () => {
+      state.ticketBalance = 0;
+      saveState();
+      const el = document.getElementById('settings-ticket-balance');
+      if (el) el.textContent = '0';
+      showToast('보유 뽑기권이 0장으로 초기화되었습니다.');
+    });
 
     document.getElementById('settings-set-select').addEventListener('change', (e) => {
       state.activeSetId = e.target.value;
@@ -2757,13 +3107,23 @@
     });
 
     /*************************************************************************
-     * 9. 앱 초기화 (IndexedDB 로드 완료 후 화면 렌더링)
+     * 9. 앱 초기화 (IndexedDB 로드 완료 후 화면 렌더링 + Firebase 실시간 연동)
      *************************************************************************/
     (async () => {
       await loadState();
+      try {
+        currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
+      } catch (e) {}
+      if (currentUserName) {
+        document.getElementById('header-user-name').textContent = currentUserName;
+      } else {
+        openUserNameModal();
+      }
+      updateDevSwitchUI();
       updateSoundUI();
       updateInboxBadge();
       renderBoard();
+      initFirebase();
     })();
   </script>
 </body>
