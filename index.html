@@ -832,10 +832,14 @@
       return {
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
+        unlock: () => {
+          getCtx();
+        },
         playClick: () => {
           if (!enabled) return;
-          playTone(880, 0.045, 'sine', 0.055, 0);
-          playTone(1320, 0.035, 'triangle', 0.03, 0.015);
+          getCtx();
+          playTone(980, 0.055, 'triangle', 0.11, 0);
+          playTone(1480, 0.04, 'sine', 0.07, 0.015);
         },
         playTearTick: (progress = 0) => {
           if (!enabled) return;
@@ -3101,38 +3105,54 @@
       await loadState();
       try {
         currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
-      } catch (e) {}
+      } catch (e) {
+        currentUserName = '';
+      }
       if (currentUserName) {
-        document.getElementById('header-user-name').textContent = currentUserName;
+        const userNameEl = document.getElementById('header-user-name');
+        if (userNameEl) userNameEl.textContent = currentUserName;
       } else {
         openUserNameModal();
       }
       updateDevSwitchUI();
       updateSoundUI();
+      updateTicketBalanceUI();
       updateInboxBadge();
       renderBoard();
       initFirebase();
 
-      // 브라우저 자동재생 정책 대응: 화면 최초 1회 터치/클릭 시 평상시 BGM 자동 시작
-      const unlockAudioAndBGM = () => {
-        if (SoundEngine.isEnabled()) {
-          const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
-          const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
-          if (!isDrawActive && !isRevealOpen) {
-            SoundEngine.startAmbientBGM();
-          }
+      // 브라우저 자동재생 정책 대응: 진입 시 즉시 시도 + 최초 click/touchstart 시 BGM 및 오디오 잠금 해제
+      const tryStartAmbient = () => {
+        if (!SoundEngine.isEnabled()) return;
+        const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
+        const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
+        if (!isDrawActive && !isRevealOpen) {
+          SoundEngine.startAmbientBGM();
         }
-        window.removeEventListener('pointerdown', unlockAudioAndBGM);
       };
-      window.addEventListener('pointerdown', unlockAudioAndBGM, { once: true });
 
-      // 모든 버튼 클릭 시 경쾌한 클릭 효과음 재생
+      // PC 등 자동 재생이 허용된 환경에서는 즉시 재생 시도
+      tryStartAmbient();
+
+      let audioUnlocked = false;
+      const unlockAudioAndBGM = () => {
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        SoundEngine.unlock();
+        tryStartAmbient();
+        window.removeEventListener('touchstart', unlockAudioAndBGM);
+        window.removeEventListener('click', unlockAudioAndBGM);
+      };
+      window.addEventListener('touchstart', unlockAudioAndBGM, { passive: true });
+      window.addEventListener('click', unlockAudioAndBGM);
+
+      // 모든 버튼 클릭 시 또렷한 클릭 효과음 재생
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('button');
         if (!btn || btn.disabled) return;
         if (btn.id === 'tear-handle') return;
         SoundEngine.playClick();
-      });
+      }, true);
     })();
 
     const ConfettiFX = (() => {
