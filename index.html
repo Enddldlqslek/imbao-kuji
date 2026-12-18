@@ -799,6 +799,10 @@
       let enabled = true;
       let ctx = null;
       let bgmTimer = null;
+      let savedBgmTime = 0; // 멈춘 위치 기억용
+      const ambientAudio = new Audio('bgm.mp3');
+      ambientAudio.loop = true;
+      ambientAudio.volume = 0.35;
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -807,109 +811,176 @@
         if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
         return ctx;
       }
-      function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+      function playTone(freq, dur = 0.15, type = 'sine', vol = 0.09, delay = 0) {
         if (!enabled) return;
         const c = getCtx();
         if (!c) return;
+        const now = c.currentTime + delay;
         const osc = c.createOscillator();
         const gain = c.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
-        gain.gain.setValueAtTime(vol, c.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(gain);
         gain.connect(c.destination);
-        osc.start(c.currentTime + delay);
-        osc.stop(c.currentTime + delay + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
       }
+      let lastTickTime = 0;
       return {
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
-        playTearTick: (p) => playTone(220 + p * 380, 0.045, 'sawtooth', 0.055),
+        playTearTick: (progress = 0) => {
+          if (!enabled) return;
+          const nowMs = performance.now();
+          if (nowMs - lastTickTime < 45) return;
+          lastTickTime = nowMs;
+          const base = 1200 + progress * 1400;
+          playTone(base, 0.045, 'sine', 0.03, 0);
+        },
         playTearRip: () => {
-          playTone(140, 0.18, 'sawtooth', 0.16, 0);
-          playTone(280, 0.16, 'square', 0.1, 0.04);
-          playTone(520, 0.22, 'triangle', 0.12, 0.08);
+          if (!enabled) return;
+          playTone(880, 0.08, 'sine', 0.07, 0);
+          playTone(1174.66, 0.1, 'sine', 0.08, 0.04);
+        },
+        // 승격 대기: 단계(level 0~1)가 올라갈수록 음역과 화려함이 고조되는 연속 라이저 (하위상 시작음 하향 조정)
+        playSuspenseCharge: (dur = 0.9, level = 0) => {
+          if (!enabled) return;
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const clamped = Math.max(0, Math.min(1, level));
+          const pitchMult = Math.pow(1.62, clamped); // 하위상은 낮게 시작해 상위상으로 갈수록 크게 고조
+
+          // 1) 메인 상승음 (끊김 없이 부드럽게 이어지는 슬라이드)
+          const osc1 = c.createOscillator();
+          const gain1 = c.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(220.0 * pitchMult, now);
+          osc1.frequency.exponentialRampToValueAtTime(659.25 * pitchMult, now + dur);
+          gain1.gain.setValueAtTime(0.015, now);
+          gain1.gain.linearRampToValueAtTime(0.10 + clamped * 0.035, now + dur * 0.85);
+          gain1.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.08);
+          osc1.connect(gain1);
+          gain1.connect(c.destination);
+          osc1.start(now);
+          osc1.stop(now + dur + 0.1);
+
+          // 2) 풍성한 화음 (5도 위로 함께 이어지며 상승)
+          const osc2 = c.createOscillator();
+          const gain2 = c.createGain();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(329.63 * pitchMult, now);
+          osc2.frequency.exponentialRampToValueAtTime(987.77 * pitchMult, now + dur);
+          gain2.gain.setValueAtTime(0.005, now);
+          gain2.gain.linearRampToValueAtTime(0.048 + clamped * 0.028, now + dur * 0.9);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.08);
+          osc2.connect(gain2);
+          gain2.connect(c.destination);
+          osc2.start(now);
+          osc2.stop(now + dur + 0.1);
+
+          // 3) 후반부에 부드럽게 스며드는 고음 방울(쉬머) 잔향
+          const osc3 = c.createOscillator();
+          const gain3 = c.createGain();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(987.77 * pitchMult, now + dur * 0.3);
+          osc3.frequency.exponentialRampToValueAtTime(1760.0 * pitchMult, now + dur);
+          gain3.gain.setValueAtTime(0.001, now + dur * 0.3);
+          gain3.gain.linearRampToValueAtTime(0.025 + clamped * 0.025, now + dur * 0.95);
+          gain3.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.12);
+          osc3.connect(gain3);
+          gain3.connect(c.destination);
+          osc3.start(now + dur * 0.3);
+          osc3.stop(now + dur + 0.14);
+        },
+        // 승격 순간: 반짝이는 요정/크리스마스 벨소리
+        playEvolvePulse: (ratio) => {
+          const base = 523.25 + ratio * 380;
+          playTone(base, 0.15, 'sine', 0.09, 0);
+          playTone(base * 1.25, 0.16, 'sine', 0.09, 0.045);
+          playTone(base * 1.5, 0.22, 'triangle', 0.1, 0.09);
+          playTone(base * 2, 0.14, 'sine', 0.04, 0.1);
+        },
+        // 상위상/라스트원상: 경쾌하고 신나는 크리스마스 팡파레
+        playHighTierFanfare: (isLastOne) => {
+          // 징글벨 느낌의 통통 튀는 리듬 (미-미-미 / 미-미-미 / 미-솔-도-레-미 느낌의 밝은 코드)
+          const seq = isLastOne
+            ? [
+                { f: 659.25, t: 0.00, d: 0.14 }, // 미
+                { f: 659.25, t: 0.13, d: 0.14 }, // 미
+                { f: 659.25, t: 0.26, d: 0.22 }, // 미~
+                { f: 783.99, t: 0.44, d: 0.16 }, // 솔
+                { f: 1046.5, t: 0.56, d: 0.18 }, // 높은 도
+                { f: 1318.5, t: 0.68, d: 0.20 }, // 높은 미
+                { f: 1567.98, t: 0.80, d: 0.42 }, // 높은 솔!
+                { f: 2093.0, t: 0.86, d: 0.35 }   // 반짝!
+              ]
+            : [
+                { f: 523.25, t: 0.00, d: 0.14 }, // 도
+                { f: 659.25, t: 0.10, d: 0.14 }, // 미
+                { f: 783.99, t: 0.20, d: 0.14 }, // 솔
+                { f: 1046.5, t: 0.30, d: 0.16 }, // 높은 도
+                { f: 1318.5, t: 0.44, d: 0.32 }, // 높은 미~
+                { f: 1567.98, t: 0.50, d: 0.28 } // 반짝!
+              ];
+          seq.forEach(n => {
+            playTone(n.f, n.d, 'triangle', 0.09, n.t);
+            playTone(n.f * 2, n.d * 0.7, 'sine', 0.03, n.t + 0.015);
+          });
         },
         playNormalReveal: () => {
-          playTone(523.25, 0.2, 'triangle', 0.12, 0);
-          playTone(659.25, 0.24, 'triangle', 0.12, 0.1);
-          playTone(783.99, 0.3, 'sine', 0.1, 0.2);
+          playTone(523.25, 0.14, 'sine', 0.07, 0);
+          playTone(659.25, 0.16, 'sine', 0.07, 0.08);
+          playTone(783.99, 0.24, 'triangle', 0.06, 0.16);
         },
-        playSuspenseCharge: (dur = 0.9) => {
-          playTone(180, dur * 0.5, 'sawtooth', 0.06, 0);
-          playTone(260, dur * 0.5, 'sawtooth', 0.07, dur * 0.28);
-          playTone(360, dur * 0.45, 'triangle', 0.08, dur * 0.55);
-        },
-        playEvolvePulse: (ratio) => {
-          playTone(360 + ratio * 460, 0.22, 'sawtooth', 0.09, 0);
-          playTone(540 + ratio * 520, 0.2, 'triangle', 0.08, 0.06);
-        },
-        playHighTierFanfare: (isLastOne) => {
-          const notes = isLastOne ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98] : [523.25, 659.25, 783.99, 1046.5, 1318.5];
-          notes.forEach((n, i) => playTone(n, 0.42, 'triangle', 0.14, i * 0.09));
-        },
-        startHighTierBGM: () => {},
-        stopBGM: () => { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
-      };
-    })();
-
-    // 컨페티 효과
-    const ConfettiFX = (() => {
-      let rafId = null;
-      let particles = [];
-      return {
-        burst(isLastOne = false, scale = 1, colors = ['#FFC800', '#FF4D6D', '#00D4FF', '#FFFFFF']) {
-          const canvas = document.getElementById('confetti-canvas');
-          if (!canvas) return;
-          canvas.width = canvas.offsetWidth || 360;
-          canvas.height = canvas.offsetHeight || 640;
-          const ctx = canvas.getContext('2d');
-          const count = Math.round((isLastOne ? 90 : 55) * scale);
-          particles = Array.from({ length: count }, () => ({
-            x: canvas.width / 2,
-            y: canvas.height / 2,
-            vx: (Math.random() - 0.5) * 12 * scale,
-            vy: (Math.random() - 0.85) * 12 * scale,
-            size: 5 + Math.random() * 6,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.25,
-            life: 1
-          }));
-          if (rafId) cancelAnimationFrame(rafId);
-          const loop = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            let alive = false;
-            for (const p of particles) {
-              p.x += p.vx;
-              p.y += p.vy;
-              p.vy += 0.28;
-              p.rot += p.vrot;
-              p.life -= 0.015;
-              if (p.life > 0) {
-                alive = true;
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, p.life);
-                ctx.translate(p.x, p.y);
-                ctx.rotate(p.rot);
-                ctx.fillStyle = p.color;
-                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-                ctx.restore();
-              }
-            }
-            if (alive) rafId = requestAnimationFrame(loop);
-          };
-          loop();
-        },
-        stop() {
-          if (rafId) cancelAnimationFrame(rafId);
-          rafId = null;
-          const canvas = document.getElementById('confetti-canvas');
-          if (canvas) {
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // 평상시 웹 크리스마스 BGM (GitHub에 업로드한 bgm.mp3 재생 - 끊겼던 부분부터 이어서 재생)
+        startAmbientBGM: () => {
+          if (!enabled) return;
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          if (savedBgmTime > 0 && Math.abs(ambientAudio.currentTime - savedBgmTime) > 0.5) {
+            try { ambientAudio.currentTime = savedBgmTime; } catch (e) {}
           }
+          ambientAudio.play().catch(() => {});
+        },
+        // 상위상/라스트원상 당첨 시 신나고 풍성하게 이어지는 크리스마스 파티 BGM
+        startHighTierBGM: (isLastOne = false) => {
+          if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
+          ambientAudio.pause();
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          if (!enabled) return;
+          const melody = [
+            659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
+            659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+            698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
+            783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0
+          ];
+          const bass = [261.63, 261.63, 349.23, 261.63, 349.23, 261.63, 392.00, 261.63];
+          let step = 0;
+          const tempo = isLastOne ? 165 : 185;
+          bgmTimer = setInterval(() => {
+            if (!enabled) return;
+            const idx = step % melody.length;
+            const freq = melody[idx];
+            if (freq > 0) {
+              // 멜로디와 3도/옥타브 화음이 길게 이어지며 풍성하게 울림
+              playTone(freq, 0.48, 'triangle', 0.052, 0);
+              playTone(freq * 2, 0.42, 'sine', 0.018, 0.02);
+            }
+            if (idx % 4 === 0) {
+              const bFreq = bass[Math.floor(idx / 4) % bass.length];
+              playTone(bFreq, 0.95, 'triangle', 0.028, 0);
+              playTone(bFreq * 1.25, 0.90, 'sine', 0.016, 0);
+            }
+            step++;
+          }, tempo);
+        },
+        stopBGM: () => {
+          if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
+          ambientAudio.pause();
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
         }
       };
     })();
@@ -1514,7 +1585,16 @@
       state.soundEnabled = next;
       saveState();
       updateSoundUI();
-      showToast(next ? '효과음이 켜졌습니다.' : '효과음이 음소거되었습니다.');
+      if (next) {
+        const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
+        const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
+        if (!isDrawActive && !isRevealOpen) {
+          SoundEngine.startAmbientBGM();
+        }
+      } else {
+        SoundEngine.stopBGM();
+      }
+      showToast(next ? '효과음 및 BGM이 켜졌습니다.' : '효과음 및 BGM이 음소거되었습니다.');
     });
 
     /*************************************************************************
@@ -1955,6 +2035,7 @@
 
       saveState();
 
+      SoundEngine.stopBGM(); // 티켓 뽑기/개봉 중에는 평상시 BGM 끄기
       document.getElementById('draw-setup-view').classList.add('hidden');
       document.getElementById('draw-summary-view').classList.add('hidden');
       document.getElementById('draw-active-view').classList.remove('hidden');
@@ -2300,7 +2381,7 @@
       cardBody.className = `w-full rounded-3xl p-5 border-2 bg-navy-900/95 shadow-2xl flex flex-col items-center gap-3 animate-suspense ${firstStyle.border}`;
       cardBody.style.boxShadow = firstStyle.shadow;
 
-      SoundEngine.playSuspenseCharge(0.95);
+      SoundEngine.playSuspenseCharge(0.95, 0);
       triggerVibrate([30, 40, 30, 40, 30]);
 
       elapsed = 1150;
@@ -2352,7 +2433,7 @@
                 cardBody.classList.remove('animate-evolve-pop');
                 cardBody.classList.add('animate-suspense');
                 if (isFinalStep || isUpperTier || isDStage) {
-                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage ? 1.8 : 0.9);
+                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage ? 1.8 : 0.9, ratio);
                 }
                 triggerVibrate([35, 30, 35, 30]);
               }, susDelay);
@@ -2415,6 +2496,7 @@
       SoundEngine.stopBGM();
       document.getElementById('reveal-overlay').classList.add('hidden');
       switchTab('board');
+      SoundEngine.startAmbientBGM();
     }
 
     document.getElementById('btn-reveal-home').addEventListener('click', goHomeAndCleanup);
@@ -2444,6 +2526,7 @@
       document.getElementById('draw-setup-view').classList.add('hidden');
       document.getElementById('draw-active-view').classList.add('hidden');
       document.getElementById('draw-summary-view').classList.remove('hidden');
+      SoundEngine.startAmbientBGM();
 
       const grid = document.getElementById('summary-results-grid');
       grid.innerHTML = drawSession.results.map(item => {
@@ -2466,6 +2549,12 @@
     document.getElementById('btn-summary-to-board').addEventListener('click', () => {
       SoundEngine.stopBGM();
       switchTab('board');
+      SoundEngine.startAmbientBGM();
+    });
+    document.getElementById('btn-summary-draw-again').addEventListener('click', () => {
+      SoundEngine.stopBGM();
+      renderDrawSetup();
+      SoundEngine.startAmbientBGM();
     });
     document.getElementById('btn-summary-draw-again').addEventListener('click', () => {
       SoundEngine.stopBGM();
@@ -3018,6 +3107,73 @@
       updateInboxBadge();
       renderBoard();
       initFirebase();
+    })();
+
+    const ConfettiFX = (() => {
+      let rafId = null;
+      let particles = [];
+      return {
+        burst(isLastOne = false, scale = 1, colors = ['#FFC800', '#FFE066', '#FFFFFF']) {
+          const canvas = document.getElementById('confetti-canvas');
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          canvas.width = canvas.offsetWidth || window.innerWidth;
+          canvas.height = canvas.offsetHeight || window.innerHeight;
+          const count = Math.round((isLastOne ? 140 : 85) * scale);
+          const cx = canvas.width / 2;
+          const cy = canvas.height * 0.45;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = (3 + Math.random() * 9) * scale;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 3,
+              size: 4 + Math.random() * 6,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 1,
+              rot: Math.random() * 360,
+              vrot: (Math.random() - 0.5) * 12
+            });
+          }
+          if (rafId) return;
+          const tick = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(p => p.alpha > 0.02);
+            for (const p of particles) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.22;
+              p.alpha -= 0.012;
+              p.rot += p.vrot;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate((p.rot * Math.PI) / 180);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              ctx.restore();
+            }
+            if (particles.length > 0) {
+              rafId = requestAnimationFrame(tick);
+            } else {
+              rafId = null;
+            }
+          };
+          tick();
+        },
+        stop() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+          particles = [];
+          const canvas = document.getElementById('confetti-canvas');
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+      };
     })();
   </script>
 </body>
