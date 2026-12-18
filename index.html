@@ -1164,7 +1164,9 @@
                 state.activeSetId = parsed.activeSetId || parsed.sets[0].id;
                 saveState(true);
                 renderBoard();
-                if (!document.getElementById('tab-draw').classList.contains('hidden')) {
+                const isDrawTabOpen = !document.getElementById('tab-draw').classList.contains('hidden');
+                const isSetupVisible = !document.getElementById('draw-setup-view').classList.contains('hidden');
+                if (isDrawTabOpen && isSetupVisible) {
                   renderDrawSetup();
                 }
                 isApplyingRemote = false;
