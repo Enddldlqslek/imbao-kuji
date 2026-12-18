@@ -802,7 +802,7 @@
       let savedBgmTime = 0; // 멈춘 위치 기억용
       const ambientAudio = new Audio('bgm.mp3');
       ambientAudio.loop = true;
-      ambientAudio.volume = 0.35;
+      ambientAudio.volume = 0.28;
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -832,6 +832,11 @@
       return {
         isEnabled: () => enabled,
         setEnabled: (v) => { enabled = !!v; },
+        playClick: () => {
+          if (!enabled) return;
+          playTone(880, 0.045, 'sine', 0.055, 0);
+          playTone(1320, 0.035, 'triangle', 0.03, 0.015);
+        },
         playTearTick: (progress = 0) => {
           if (!enabled) return;
           const nowMs = performance.now();
@@ -3107,6 +3112,27 @@
       updateInboxBadge();
       renderBoard();
       initFirebase();
+
+      // 브라우저 자동재생 정책 대응: 화면 최초 1회 터치/클릭 시 평상시 BGM 자동 시작
+      const unlockAudioAndBGM = () => {
+        if (SoundEngine.isEnabled()) {
+          const isDrawActive = !document.getElementById('draw-active-view').classList.contains('hidden');
+          const isRevealOpen = !document.getElementById('reveal-overlay').classList.contains('hidden');
+          if (!isDrawActive && !isRevealOpen) {
+            SoundEngine.startAmbientBGM();
+          }
+        }
+        window.removeEventListener('pointerdown', unlockAudioAndBGM);
+      };
+      window.addEventListener('pointerdown', unlockAudioAndBGM, { once: true });
+
+      // 모든 버튼 클릭 시 경쾌한 클릭 효과음 재생
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        if (btn.id === 'tear-handle') return;
+        SoundEngine.playClick();
+      });
     })();
 
     const ConfettiFX = (() => {
