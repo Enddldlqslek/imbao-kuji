@@ -347,152 +347,137 @@
       </section>
 
       <!-- ================= 탭 2: 뽑기(개봉) ================= -->
-      <section id="tab-draw" class="hidden px-4 pt-3 pb-2.5 h-full flex flex-col">
-        <!-- 뽑기 준비 화면 (장수 선택 + 직접 뽑기 판 확장) -->
-        <div id="draw-setup-view" class="flex-1 flex flex-col gap-2.5 min-h-0">
-          <div class="text-center space-y-1 flex-shrink-0">
-            <div class="flex items-center justify-center gap-2">
-              <span class="inline-block px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-neon-blue text-xs font-bold">
-                남은 티켓: <span id="draw-remaining-count" class="text-gold-400">30</span>장
-              </span>
-              <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
-                보유 뽑기권: <span id="draw-ticket-balance" class="text-emerald-200 font-black">0</span>장
-              </span>
-            </div>
-            <h2 class="text-lg font-black text-white tracking-tight">뽑을 티켓을 직접 골라보세요!</h2>
-          </div>
-
-          <!-- 장수 선택 컨트롤: 1장 뽑기 / 직접 N장 입력 -->
-          <div class="grid grid-cols-2 gap-2 flex-shrink-0">
-            <button id="btn-mode-single" type="button" class="py-2.5 px-3 rounded-2xl bg-gold-500/15 border-2 border-gold-400 flex items-center justify-between transition active:scale-[0.98]">
-              <div class="text-left">
-                <div class="text-sm font-black text-white">1장 뽑기</div>
-                <div class="text-[10px] text-slate-400">단 한 장 승부</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-gold-400 text-navy-950 text-[10px] font-black">1장</span>
-            </button>
-
-            <div id="custom-count-box" class="rounded-2xl p-2 bg-navy-800 border-2 border-navy-700 flex flex-col justify-between transition cursor-pointer">
-              <div class="flex items-center justify-between px-1 mb-1">
-                <span class="text-[11px] font-black text-white">직접 N장</span>
-                <button id="btn-count-max" type="button" class="px-1.5 py-0.5 rounded bg-neon-coral/15 text-neon-coral text-[9px] font-black active:scale-95 transition">
-                  전부
-                </button>
-              </div>
-              <div class="flex items-center gap-1">
-                <button id="btn-count-minus" type="button" class="w-8 h-8 rounded-lg bg-navy-900 border border-navy-700 text-white text-sm font-black flex items-center justify-center active:scale-95 transition">−</button>
-                <input id="input-custom-count" type="number" min="1" value="3" inputmode="numeric" class="flex-1 w-0 h-8 rounded-lg bg-navy-950 border border-navy-700 text-center text-sm font-black text-gold-400 outline-none focus:border-gold-400" />
-                <button id="btn-count-plus" type="button" class="w-8 h-8 rounded-lg bg-navy-900 border border-navy-700 text-white text-sm font-black flex items-center justify-center active:scale-95 transition">+</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 직접 고르는 쿠지 뽑기 판 (남은 세로 공간 전체 확장) -->
-          <div class="flex-1 min-h-0 flex flex-col rounded-2xl bg-navy-900 border border-navy-800 p-3 space-y-2">
-            <div class="flex items-center justify-between flex-shrink-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xs font-black text-white whitespace-nowrap">쿠지 뽑기 판</span>
-                <span id="board-grid-label" class="text-[10px] font-bold text-slate-400 whitespace-nowrap"></span>
-                <span id="board-pick-status" class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-black whitespace-nowrap">0 / 1장 선택됨</span>
-              </div>
-              <div class="flex items-center gap-1 flex-shrink-0">
-                <button id="btn-pick-random" type="button" class="px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-neon-blue active:scale-95 transition whitespace-nowrap">
-                  랜덤
-                </button>
-                <button id="btn-pick-clear" type="button" class="px-2 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[10px] font-bold text-slate-400 active:scale-95 transition whitespace-nowrap">
-                  해제
-                </button>
-              </div>
-            </div>
-
-            <div id="draw-ticket-grid" class="flex-1 min-h-0 grid grid-cols-5 gap-2 overflow-y-auto no-scrollbar p-1 content-start">
-              <!-- JS로 남은 티켓 번호 버튼 렌더링 -->
-            </div>
-          </div>
-
-          <!-- 남은 장수 0일 때 안내 -->
-          <div id="draw-empty-alert" class="hidden flex-shrink-0 rounded-2xl bg-navy-900 border border-neon-coral/40 p-3 text-center space-y-2">
-            <p class="text-xs font-bold text-neon-coral">이 통의 모든 쿠지가 소진되었습니다!</p>
-            <button id="btn-draw-quick-reset" type="button" class="px-4 py-2 rounded-xl bg-neon-coral text-white text-xs font-black active:scale-95 transition">
-              새 통 열기 (초기화)
-            </button>
-          </div>
-
-          <!-- 뽑기 시작 버튼 (하단 메뉴창 바로 위 고정 배치) -->
-          <button id="btn-start-draw" type="button" class="flex-shrink-0 w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 via-gold-400 to-neon-coral text-navy-950 font-black text-base shadow-xl shadow-gold-500/20 active:scale-[0.98] transition mt-auto">
-            선택한 티켓 뜯으러 가기!
-          </button>
-        </div>
-
-        <!-- 티켓 개봉(드래그 뜯기) 진행 화면 -->
-        <div id="draw-active-view" class="hidden flex-1 flex flex-col items-center justify-between py-2 gap-3 min-h-0">
-          <div class="w-full flex items-center justify-between flex-shrink-0">
-            <span class="px-3 py-1 rounded-full bg-navy-800 border border-navy-700 text-xs font-bold text-slate-300">
-              티켓 <span id="ticket-progress-current" class="text-gold-400">1</span> / <span id="ticket-progress-total">1</span>
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-skip-all" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-neon-blue active:scale-95 transition">
-                일괄 개봉
-              </button>
-              <button id="btn-home-from-draw" type="button" class="px-2.5 py-1 rounded-lg bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-300 active:scale-95 transition">
-                홈으로
-              </button>
-            </div>
-          </div>
-
-          <div class="w-full flex-1 flex flex-col items-center justify-center gap-4 min-h-0">
-            <p class="text-xs font-bold text-gold-400 animate-pulse">아래 손잡이를 오른쪽 끝까지 밀어 뜯어보세요! 👉</p>
-
-            <!-- 티켓 스테이지 -->
-            <div id="ticket-stage" class="relative w-full max-w-[340px] h-48 rounded-2xl overflow-hidden shadow-2xl border-2 border-orange-300/80 bg-navy-900 flex items-center justify-center">
-              <!-- 안쪽(뒷면) 티켓 내용 -->
-              <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-navy-800 to-navy-950 p-4 text-center">
-                <span class="text-[10px] font-mono text-slate-400" id="ticket-serial">No. 001</span>
-                <span class="text-3xl font-black text-gold-400 mt-1">?</span>
-                <span class="text-xs text-slate-300 font-bold mt-1">두근두근 개봉 중...</span>
-              </div>
-
-              <!-- 앞면 주황색 커버 (좌→우로 뜯겨나감) -->
-              <div id="ticket-full-cover" class="absolute inset-0 ticket-pattern flex flex-col items-center justify-center text-white p-4">
-                <div class="text-xs font-black tracking-widest opacity-90 mb-1">🐼 IMBAO KUJI</div>
-                <div id="ticket-cover-set" class="text-[11px] font-bold bg-black/20 px-2.5 py-0.5 rounded-full mb-2">임바오 에디션</div>
-                <div class="px-4 py-1.5 rounded-xl bg-white/95 text-[#EA580C] font-black text-2xl shadow-lg">
-                  No. <span id="ticket-cover-no">01</span>
+      <section id="tab-draw" class="hidden h-full flex flex-col p-4">
+        <!-- 뽑기 준비 / 판 선택 화면 -->
+        <div id="draw-setup-view" class="flex-1 min-h-0 flex flex-col space-y-3">
+          <div class="flex-shrink-0 rounded-2xl bg-navy-900 border border-navy-800 p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-sm font-black text-white">뽑기판 선택</h2>
+                  <span id="board-grid-label" class="text-[10px] font-bold text-slate-400">(6×5)</span>
                 </div>
-                <div class="mt-3 text-[10px] font-bold opacity-85">◀── 오른쪽으로 드래그하여 개봉 ──▶</div>
+                <p class="text-[11px] text-slate-400">
+                  남은 쿠지 <span id="draw-remaining-count" class="text-gold-400 font-black">30</span>장 · 내 뽑기권 <span id="draw-ticket-balance" class="text-emerald-300 font-black">0</span>장
+                </p>
               </div>
+              <span id="board-pick-status" class="px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-black">0 / 1장 선택됨</span>
+            </div>
 
-              <!-- 뜯어지며 말리는 3D 종이 롤 -->
-              <div id="ticket-curl-flap" class="hidden absolute top-0 bottom-0 ticket-curl-flap z-10"></div>
-
-              <!-- 드래그 핸들 -->
-              <button id="tear-handle" type="button" aria-label="밀어서 뜯기" class="absolute top-1/2 -translate-y-1/2 left-0 z-20 w-12 h-24 rounded-r-2xl bg-gradient-to-b from-gold-400 to-amber-500 border-2 border-white shadow-xl flex flex-col items-center justify-center text-navy-950 cursor-grab active:cursor-grabbing animate-nudge touch-none">
-                <span class="text-lg font-black leading-none">»</span>
-                <span class="text-[9px] font-black mt-0.5">밀기</span>
+            <!-- 1장 / 다중 선택 모드 -->
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-mode-single" type="button" class="rounded-xl border-2 border-gold-400 bg-gold-500/15 py-2 text-xs font-black text-white active:scale-95 transition">
+                1장 뽑기
               </button>
+              <div id="custom-count-box" class="rounded-xl border-2 border-navy-700 bg-navy-800 px-2 py-1 flex items-center justify-between gap-1">
+                <button id="btn-count-minus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition">-</button>
+                <input id="input-custom-count" type="number" min="1" value="1" inputmode="numeric" class="w-10 bg-transparent text-center text-xs font-black text-gold-400 outline-none" />
+                <button id="btn-count-plus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition">+</button>
+                <button id="btn-count-max" type="button" class="px-1.5 h-7 rounded-lg bg-gold-500/20 text-gold-400 text-[10px] font-black active:scale-95 transition">MAX</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-pick-random" type="button" class="flex-1 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-[11px] font-bold text-neon-blue active:scale-95 transition">🎲 랜덤 선택</button>
+              <button id="btn-pick-clear" type="button" class="flex-1 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-[11px] font-bold text-slate-300 active:scale-95 transition">선택 해제</button>
             </div>
           </div>
-        </div>
 
-        <!-- 결과 모아보기 화면 -->
-        <div id="draw-summary-view" class="hidden flex-1 flex flex-col gap-3 min-h-0">
-          <div class="text-center flex-shrink-0">
-            <span class="inline-block px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 text-xs font-black mb-1">개봉 완료!</span>
-            <h2 class="text-lg font-black text-white">이번 회차 당첨 결과</h2>
+          <!-- 남은 쿠지 없음 안내 -->
+          <div id="draw-empty-alert" class="hidden flex-shrink-0 rounded-2xl bg-neon-coral/15 border border-neon-coral/40 p-3 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-neon-coral">모든 쿠지가 소진되었습니다.</span>
+            <button id="btn-draw-quick-reset" type="button" class="px-3 py-1.5 rounded-xl bg-neon-coral text-white text-[11px] font-black active:scale-95 transition">새 통 열기</button>
           </div>
 
-          <div id="summary-results-grid" class="flex-1 min-h-0 grid grid-cols-2 gap-2.5 overflow-y-auto no-scrollbar p-1 content-start">
+          <!-- 뽑기 판 그리드 -->
+          <div id="draw-ticket-grid" class="flex-1 min-h-0 grid gap-2 overflow-y-auto no-scrollbar p-1 content-start">
             <!-- JS로 렌더링 -->
           </div>
 
-          <div class="grid grid-cols-2 gap-2 flex-shrink-0">
-            <button id="btn-summary-to-board" type="button" class="py-3 rounded-2xl bg-navy-800 border border-navy-700 text-white text-sm font-black active:scale-95 transition">
-              현황판으로
-            </button>
-            <button id="btn-summary-draw-again" type="button" class="py-3 rounded-2xl bg-gradient-to-r from-gold-400 to-neon-coral text-navy-950 text-sm font-black active:scale-95 transition">
-              한 번 더 뽑기
-            </button>
+          <!-- 하단 시작 버튼 -->
+          <button id="btn-start-draw" type="button" disabled class="flex-shrink-0 w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-400 to-neon-coral text-navy-950 font-black text-sm shadow-xl opacity-40 active:scale-[0.98] transition">
+            판에서 1장 더 선택하세요
+          </button>
+        </div>
+
+        <!-- 티켓 개봉(뜯기) 화면 -->
+        <div id="draw-active-view" class="hidden flex-1 flex flex-col justify-between py-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <button id="btn-home-from-draw" type="button" class="px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-xs font-bold text-slate-300 active:scale-95 transition">← 홈으로</button>
+            <div class="text-xs font-black text-gold-400">
+              <span id="ticket-progress-current">1</span> / <span id="ticket-progress-total">1</span>장
+            </div>
+            <button id="btn-skip-all" type="button" class="px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-xs font-bold text-neon-blue active:scale-95 transition">결과 모아보기</button>
           </div>
+
+          <!-- 티켓 스테이지 -->
+          <div class="flex-1 flex flex-col items-center justify-center space-y-5">
+            <div class="text-center space-y-1">
+              <p id="ticket-serial" class="text-[11px] font-mono text-slate-400">No. 001</p>
+              <p class="text-sm font-black text-white">손잡이를 오른쪽으로 밀어 뜯으세요!</p>
+            </div>
+
+            <div id="ticket-stage" class="relative w-full max-w-[340px] h-44 rounded-2xl bg-navy-900 border-2 border-navy-700 shadow-2xl overflow-hidden flex items-center justify-center">
+              <!-- 속지(배경) -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-navy-800 to-navy-950">
+                <span class="text-3xl mb-1">✨</span>
+                <span class="text-xs font-black tracking-widest text-gold-400">IMBAO KUJI</span>
+                <span class="text-[10px] text-slate-400 mt-0.5">두근두근 결과 공개!</span>
+              </div>
+
+              <!-- 뜯기는 단일 앞면 커버 -->
+              <div id="ticket-full-cover" class="absolute inset-0 ticket-pattern flex flex-col items-center justify-center border-2 border-white/60 rounded-2xl">
+                <span class="text-[11px] font-black text-white/90 tracking-wider">🐼 <span id="ticket-cover-set">임바오 에디션</span></span>
+                <div class="mt-2 px-5 py-1.5 rounded-xl bg-white/95 text-[#EA580C] text-3xl font-black shadow-lg">
+                  <span id="ticket-cover-no">01</span>
+                </div>
+                <span class="mt-2 text-[10px] font-bold text-white/80">→ 오른쪽으로 슬라이드 →</span>
+              </div>
+
+              <!-- 말려 올라가는 종이 뒷면 효과 -->
+              <div id="ticket-curl-flap" class="hidden absolute top-0 bottom-0 ticket-curl-flap z-10"></div>
+
+              <!-- 좌->우 드래그 핸들 -->
+              <button id="tear-handle" type="button" aria-label="티켓 뜯기 손잡이" class="absolute top-0 bottom-0 left-0 w-10 z-20 flex items-center justify-center bg-white/20 hover:bg-white/30 backdrop-blur-sm border-r-2 border-dashed border-white/90 tear-edge-glow cursor-grab active:cursor-grabbing touch-none">
+                <span class="text-white font-black text-lg animate-nudge">»</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="h-4"></div>
+        </div>
+
+        <!-- 결과 모아보기 요약 화면 -->
+        <div id="draw-summary-view" class="hidden flex-1 min-h-0 flex flex-col space-y-4">
+          <div class="text-center space-y-1 pt-1">
+            <h2 class="text-lg font-black text-white">🎉 뽑기 결과 모아보기</h2>
+            <p class="text-[11px] text-slate-400">당첨된 경품은 보관함에서 확인할 수 있습니다.</p>
+          </div>
+          <div id="summary-results-grid" class="flex-1 min-h-0 grid grid-cols-2 gap-2.5 overflow-y-auto no-scrollbar content-start pb-2">
+            <!-- JS로 렌더링 -->
+          </div>
+          <div class="flex-shrink-0 grid grid-cols-2 gap-2">
+            <button id="btn-summary-to-board" type="button" class="py-3 rounded-2xl bg-navy-800 border border-navy-700 text-xs font-black text-white active:scale-95 transition">현황판으로</button>
+            <button id="btn-summary-draw-again" type="button" class="py-3 rounded-2xl bg-gradient-to-r from-gold-400 to-neon-coral text-navy-950 text-xs font-black active:scale-95 transition">다시 뽑기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 탭 2.5: 미션 (뽑기권 수령) ================= -->
+      <section id="tab-mission" class="hidden p-4 space-y-4">
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-500/15 to-navy-900 border border-emerald-500/40 p-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-black text-white">🎯 미션</h2>
+            <p class="text-[11px] text-slate-400">달성한 미션의 뽑기권을 수령하세요.</p>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-navy-950 border border-emerald-500/40 text-right flex-shrink-0">
+            <div class="text-[9px] font-bold text-slate-400">내 보유 뽑기권</div>
+            <div class="text-sm font-black text-emerald-300"><span id="mission-ticket-balance">0</span>장</div>
+          </div>
+        </div>
+
+        <div id="mission-list" class="space-y-2.5">
+          <!-- JS로 렌더링 -->
         </div>
       </section>
 
@@ -550,6 +535,21 @@
               <div class="text-[11px] text-slate-400 text-center py-2">회원 목록을 불러오는 중...</div>
             </div>
           </div>
+        </div>
+
+        <!-- 개발자 전용: 회원별 미션 부여 및 달성 관리 -->
+        <div class="rounded-2xl bg-navy-900 border border-amber-500/40 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-gold-400">🎯 회원별 미션 관리</h3>
+            <button id="btn-add-mission" type="button" class="px-2.5 py-1 rounded-lg bg-gold-500/20 border border-gold-400/50 text-gold-400 text-[10px] font-black active:scale-95 transition">+ 미션 추가</button>
+          </div>
+          <select id="mission-user-select" class="w-full rounded-xl bg-navy-950 border border-navy-700 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold-400">
+            <option value="">접속한 회원을 선택하세요</option>
+          </select>
+          <div id="edit-missions-container" class="space-y-2">
+            <!-- JS로 렌더링 -->
+          </div>
+          <button id="btn-save-missions" type="button" class="w-full py-2.5 rounded-xl bg-gold-400 text-navy-950 text-xs font-black active:scale-95 transition">선택한 회원에게 미션 저장/반영</button>
         </div>
 
         <!-- 세트 선택 및 뽑기 판 크기 설정 -->
@@ -632,23 +632,28 @@
     </main>
 
     <!-- 하단 고정 탭 네비게이션 -->
-    <nav class="flex-shrink-0 h-16 bg-navy-900/95 backdrop-blur-md border-t border-navy-800 grid grid-cols-4 z-20">
+    <nav class="flex-shrink-0 h-16 bg-navy-900/95 backdrop-blur-md border-t border-navy-800 grid grid-cols-5 z-20">
       <button type="button" data-tab="board" class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 text-gold-400 transition">
         <span class="text-lg leading-none">📋</span>
-        <span class="text-[11px] font-bold">현황판</span>
+        <span class="text-[10px] font-bold">현황판</span>
       </button>
       <button type="button" data-tab="draw" class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 transition">
         <span class="text-lg leading-none">🎟️</span>
-        <span class="text-[11px] font-bold">뽑기</span>
+        <span class="text-[10px] font-bold">뽑기</span>
+      </button>
+      <button type="button" data-tab="mission" class="nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-400 transition">
+        <span class="text-lg leading-none">🎯</span>
+        <span class="text-[10px] font-bold">미션</span>
+        <span id="nav-mission-badge" class="hidden absolute top-1.5 right-2 min-w-[16px] h-4 px-1 rounded-full bg-neon-coral text-white text-[9px] font-black flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="inbox" class="nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-400 transition">
         <span class="text-lg leading-none">🎁</span>
-        <span class="text-[11px] font-bold">보관함</span>
-        <span id="nav-inbox-badge" class="hidden absolute top-1.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-neon-coral text-white text-[9px] font-black flex items-center justify-center">0</span>
+        <span class="text-[10px] font-bold">보관함</span>
+        <span id="nav-inbox-badge" class="hidden absolute top-1.5 right-2 min-w-[16px] h-4 px-1 rounded-full bg-neon-coral text-white text-[9px] font-black flex items-center justify-center">0</span>
       </button>
       <button type="button" data-tab="settings" class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 transition">
         <span class="text-lg leading-none">⚙️</span>
-        <span class="text-[11px] font-bold">설정</span>
+        <span class="text-[10px] font-bold">설정</span>
       </button>
     </nav>
 
@@ -785,6 +790,8 @@
     let isApplyingRemote = false;
     let currentUserName = '';
     let cloudUsersCache = {};
+    let selectedMissionUid = '';
+    let draftMissions = [];
 
     function sanitizeUserId(name) {
       return String(name || 'guest').trim().replace(/[.#$/\[\]\s]/g, '_') || 'guest';
@@ -1135,10 +1142,216 @@
       const bal = Math.max(0, state.ticketBalance || 0);
       const drawEl = document.getElementById('draw-ticket-balance');
       if (drawEl) drawEl.textContent = bal;
+      const missionEl = document.getElementById('mission-ticket-balance');
+      if (missionEl) missionEl.textContent = bal;
       const setEl = document.getElementById('settings-ticket-balance');
       if (setEl) setEl.textContent = bal;
       if (typeof updateDrawCountUI === 'function') updateDrawCountUI();
     }
+
+    function getMyMissions() {
+      if (!currentUserName) return [];
+      const uid = sanitizeUserId(currentUserName);
+      const u = cloudUsersCache[uid];
+      return u && Array.isArray(u.missions) ? u.missions : [];
+    }
+
+    function updateMissionBadge() {
+      const badge = document.getElementById('nav-mission-badge');
+      if (!badge) return;
+      const claimable = getMyMissions().filter(m => m.completed && !m.claimed).length;
+      if (claimable > 0) {
+        badge.textContent = claimable > 99 ? '99+' : claimable;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderMissionTab() {
+      updateTicketBalanceUI();
+      updateMissionBadge();
+      const listEl = document.getElementById('mission-list');
+      if (!listEl) return;
+
+      if (!currentUserName) {
+        listEl.innerHTML = `<div class="rounded-2xl bg-navy-900 border border-navy-800 p-8 text-center text-xs text-slate-400">상단에서 닉네임을 먼저 설정해 주세요.</div>`;
+        return;
+      }
+
+      const missions = getMyMissions();
+      if (missions.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-navy-900 border border-navy-800 p-8 text-center space-y-1">
+            <div class="text-2xl mb-1">🎯</div>
+            <p class="text-xs font-bold text-slate-300">부여된 미션이 없습니다.</p>
+            <p class="text-[11px] text-slate-500">관리자가 미션을 부여하면 이곳에 표시됩니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = missions.map(m => {
+        const canClaim = !!m.completed && !m.claimed;
+        const reward = Math.max(0, parseInt(m.reward, 10) || 0);
+        let btnHtml = '';
+        if (m.claimed) {
+          btnHtml = `<span class="px-3 py-1.5 rounded-xl bg-navy-800 text-slate-500 text-[11px] font-bold flex-shrink-0">수령완료</span>`;
+        } else if (canClaim) {
+          btnHtml = `<button type="button" data-mission-id="${escapeHtml(m.id)}" class="btn-claim-mission px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-navy-950 text-xs font-black active:scale-95 transition flex-shrink-0">수령하기</button>`;
+        } else {
+          btnHtml = `<span class="px-3 py-1.5 rounded-xl bg-navy-950 border border-navy-700 text-slate-400 text-[11px] font-bold flex-shrink-0">진행 중</span>`;
+        }
+        return `
+          <div class="rounded-2xl p-3.5 border ${canClaim ? 'border-emerald-400/70 bg-emerald-500/10' : 'border-navy-800 bg-navy-900'} flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-400 text-[10px] font-black">🎟️ +${reward}장</span>
+                ${m.claimed ? '<span class="text-[10px] font-bold text-slate-500">지급됨</span>' : (canClaim ? '<span class="text-[10px] font-bold text-emerald-300">달성 완료!</span>' : '')}
+              </div>
+              <p class="text-sm font-bold ${m.claimed ? 'text-slate-400 line-through' : 'text-white'} break-words">${escapeHtml(m.title || '미션')}</p>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.btn-claim-mission').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mid = btn.dataset.missionId;
+          const uid = sanitizeUserId(currentUserName);
+          const u = cloudUsersCache[uid];
+          if (!u || !Array.isArray(u.missions)) return;
+          const target = u.missions.find(x => x.id === mid);
+          if (!target || !target.completed || target.claimed) return;
+
+          const reward = Math.max(0, parseInt(target.reward, 10) || 0);
+          const updatedMissions = u.missions.map(x => x.id === mid ? { ...x, claimed: true } : x);
+          const nextBalance = Math.max(0, (state.ticketBalance || 0) + reward);
+
+          state.ticketBalance = nextBalance;
+          u.missions = updatedMissions;
+          u.ticketBalance = nextBalance;
+          saveState(true);
+          updateTicketBalanceUI();
+          updateMissionBadge();
+          renderMissionTab();
+
+          if (fsDb) {
+            fsDb.collection('imbao_users').doc(uid).set({
+              missions: updatedMissions,
+              ticketBalance: nextBalance
+            }, { merge: true }).catch(() => {});
+          }
+          showToast(`🎉 미션 보상 뽑기권 ${reward}장을 수령했습니다!`);
+          triggerVibrate([30, 40, 60]);
+        });
+      });
+    }
+
+    function renderMissionUserSelect() {
+      const sel = document.getElementById('mission-user-select');
+      if (!sel) return;
+      const entries = Object.entries(cloudUsersCache || {});
+      const prevVal = selectedMissionUid || sel.value;
+      sel.innerHTML = `<option value="">접속한 회원을 선택하세요</option>` + entries.map(([uid, u]) =>
+        `<option value="${escapeHtml(uid)}" ${uid === prevVal ? 'selected' : ''}>${escapeHtml(u.name || uid)}</option>`
+      ).join('');
+      if (prevVal && cloudUsersCache[prevVal]) {
+        selectedMissionUid = prevVal;
+      } else {
+        selectedMissionUid = '';
+      }
+    }
+
+    function renderMissionEditor() {
+      const container = document.getElementById('edit-missions-container');
+      if (!container) return;
+      if (!selectedMissionUid) {
+        container.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">위에서 회원을 선택하면 미션을 편집할 수 있습니다.</div>`;
+        return;
+      }
+      if (!draftMissions.length) {
+        container.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">등록된 미션이 없습니다. + 미션 추가를 눌러주세요.</div>`;
+        return;
+      }
+      container.innerHTML = draftMissions.map((m, idx) => `
+        <div class="mission-edit-row rounded-xl bg-navy-950 border border-navy-800 p-2.5 space-y-2" data-idx="${idx}">
+          <div class="flex items-center gap-1.5">
+            <input type="text" class="mission-title flex-1 min-w-0 bg-navy-900 border border-navy-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none" value="${escapeHtml(m.title || '')}" placeholder="미션 내용 입력" />
+            <input type="number" min="1" class="mission-reward w-12 flex-shrink-0 bg-navy-900 border border-navy-700 rounded-lg px-1.5 py-1.5 text-xs font-black text-center text-gold-400 outline-none" value="${Math.max(1, parseInt(m.reward, 10) || 1)}" title="보상 티켓 수량" />
+            <button type="button" class="btn-del-mission flex-shrink-0 px-2 py-1.5 rounded-lg bg-neon-coral/15 text-neon-coral text-[11px] font-bold" data-idx="${idx}">삭제</button>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <label class="flex items-center gap-1.5 font-bold text-emerald-300 cursor-pointer">
+              <input type="checkbox" class="mission-completed accent-emerald-400" ${m.completed ? 'checked' : ''} />
+              달성 완료 (수령 가능)
+            </label>
+            <span class="text-[10px] font-bold ${m.claimed ? 'text-slate-500' : 'text-slate-400'}">${m.claimed ? '수령 완료됨' : '미수령'}</span>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.mission-edit-row').forEach(row => {
+        const idx = parseInt(row.dataset.idx, 10);
+        row.querySelector('.mission-title').addEventListener('input', (e) => { draftMissions[idx].title = e.target.value; });
+        row.querySelector('.mission-reward').addEventListener('input', (e) => { draftMissions[idx].reward = Math.max(1, parseInt(e.target.value, 10) || 1); });
+        row.querySelector('.mission-completed').addEventListener('change', (e) => { draftMissions[idx].completed = e.target.checked; });
+        row.querySelector('.btn-del-mission').addEventListener('click', () => {
+          draftMissions.splice(idx, 1);
+          renderMissionEditor();
+        });
+      });
+    }
+
+    document.getElementById('mission-user-select').addEventListener('change', (e) => {
+      selectedMissionUid = e.target.value;
+      const u = cloudUsersCache[selectedMissionUid];
+      draftMissions = u && Array.isArray(u.missions) ? u.missions.map(m => ({ ...m })) : [];
+      renderMissionEditor();
+    });
+
+    document.getElementById('btn-add-mission').addEventListener('click', () => {
+      if (!selectedMissionUid) {
+        showToast('먼저 위에서 회원을 선택해 주세요.');
+        return;
+      }
+      draftMissions.push({
+        id: 'ms_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        title: '',
+        reward: 1,
+        completed: false,
+        claimed: false
+      });
+      renderMissionEditor();
+    });
+
+    document.getElementById('btn-save-missions').addEventListener('click', () => {
+      if (!selectedMissionUid) {
+        showToast('먼저 회원을 선택해 주세요.');
+        return;
+      }
+      if (!fsDb) {
+        showToast('실시간 연결 상태를 확인해 주세요.');
+        return;
+      }
+      const cleaned = draftMissions
+        .map(m => ({
+          id: m.id || ('ms_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+          title: String(m.title || '').trim() || '미션',
+          reward: Math.max(1, parseInt(m.reward, 10) || 1),
+          completed: !!m.completed,
+          claimed: !!m.claimed
+        }));
+      fsDb.collection('imbao_users').doc(selectedMissionUid).set({
+        missions: cleaned
+      }, { merge: true }).then(() => {
+        showToast('미션이 해당 회원에게 반영되었습니다!');
+        triggerVibrate(20);
+      }).catch(() => {
+        showToast('미션 저장에 실패했습니다.');
+      });
+    });
 
     function openUserNameModal() {
       const modal = document.getElementById('user-name-modal');
@@ -1281,6 +1494,10 @@
           });
           cloudUsersCache = map;
           renderCloudUsersList();
+          renderMissionUserSelect();
+          updateMissionBadge();
+          const isMissionTabOpen = !document.getElementById('tab-mission').classList.contains('hidden');
+          if (isMissionTabOpen) renderMissionTab();
           // 내 뽑기권 실시간 반영
           if (currentUserName) {
             const myId = sanitizeUserId(currentUserName);
@@ -1570,6 +1787,7 @@
 
       document.getElementById('tab-board').classList.toggle('hidden', tabName !== 'board');
       document.getElementById('tab-draw').classList.toggle('hidden', tabName !== 'draw');
+      document.getElementById('tab-mission').classList.toggle('hidden', tabName !== 'mission');
       document.getElementById('tab-inbox').classList.toggle('hidden', tabName !== 'inbox');
       document.getElementById('tab-settings').classList.toggle('hidden', tabName !== 'settings');
 
@@ -1581,6 +1799,7 @@
 
       if (tabName === 'board') renderBoard();
       if (tabName === 'draw') renderDrawSetup();
+      if (tabName === 'mission') renderMissionTab();
       if (tabName === 'inbox') renderInbox();
       if (tabName === 'settings') renderSettings();
     }
@@ -2595,6 +2814,8 @@
       const active = getActiveSet();
       const settingsBalanceEl = document.getElementById('settings-ticket-balance');
       if (settingsBalanceEl) settingsBalanceEl.textContent = Math.max(0, state.ticketBalance || 0);
+      renderMissionUserSelect();
+      renderMissionEditor();
 
       const select = document.getElementById('settings-set-select');
       select.innerHTML = state.sets.map(s =>
@@ -3126,6 +3347,7 @@
       updateDevSwitchUI();
       updateSoundUI();
       updateTicketBalanceUI();
+      updateMissionBadge();
       updateInboxBadge();
       renderBoard();
       initFirebase();
