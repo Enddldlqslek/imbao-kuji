@@ -1002,36 +1002,16 @@
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (!enabled) return;
 
-          // win.mp3가 있으면 처음부터 재생하고, 없거나 재생 실패 시 기존 합성 BGM으로 대체
+          // win.mp3를 처음부터 재생 (실패 시 원인을 토스트로 표시)
           winAudio.muted = false;
           winAudio.currentTime = 0;
-          winAudio.play().catch((err) => {
-            console.warn('win.mp3 재생 실패:', err);
-            const melody = [
-              659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
-              659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
-              698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
-              783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0
-            ];
-            const bass = [261.63, 261.63, 349.23, 261.63, 349.23, 261.63, 392.00, 261.63];
-            let step = 0;
-            const tempo = isLastOne ? 165 : 185;
-            bgmTimer = setInterval(() => {
-              if (!enabled) return;
-              const idx = step % melody.length;
-              const freq = melody[idx];
-              if (freq > 0) {
-                playTone(freq, 0.48, 'triangle', 0.052, 0);
-                playTone(freq * 2, 0.42, 'sine', 0.018, 0.02);
-              }
-              if (idx % 4 === 0) {
-                const bFreq = bass[Math.floor(idx / 4) % bass.length];
-                playTone(bFreq, 0.95, 'triangle', 0.028, 0);
-                playTone(bFreq * 1.25, 0.90, 'sine', 0.016, 0);
-              }
-              step++;
-            }, tempo);
-          });
+          const p = winAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch((err) => {
+              console.warn('win.mp3 재생 실패:', err);
+              showToast('⚠️ win.mp3 재생 실패: ' + (err && err.name ? err.name : '파일/권한 확인'));
+            });
+          }
         },
         stopBGM: () => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
@@ -2621,7 +2601,6 @@
           rays.classList.remove('hidden');
 
           ConfettiFX.burst(isLastOne, isLastOne ? 1.5 : 1.15, finalStyle.colors);
-          SoundEngine.playHighTierFanfare(isLastOne);
           SoundEngine.startHighTierBGM(isLastOne);
           triggerVibrate(isLastOne ? [100, 60, 120, 60, 200] : [80, 50, 120]);
         } else {
