@@ -848,25 +848,34 @@
           if (c && c.state === 'suspended') {
             c.resume().catch(() => {});
           }
-          // 모바일 브라우저 자동재생 차단 해제: winAudio를 무음으로 짧게 재생 후 즉시 정지
+          // 모바일 브라우저 자동재생 차단 해제: winAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
           try {
             winAudio.muted = true;
+            winAudio.volume = 0;
             const p = winAudio.play();
             if (p && typeof p.then === 'function') {
               p.then(() => {
                 winAudio.pause();
                 winAudio.currentTime = 0;
                 winAudio.muted = false;
+                winAudio.volume = 0.45;
               }).catch(() => {
+                winAudio.pause();
+                winAudio.currentTime = 0;
                 winAudio.muted = false;
+                winAudio.volume = 0.45;
               });
             } else {
               winAudio.pause();
               winAudio.currentTime = 0;
               winAudio.muted = false;
+              winAudio.volume = 0.45;
             }
           } catch (e) {
+            winAudio.pause();
+            winAudio.currentTime = 0;
             winAudio.muted = false;
+            winAudio.volume = 0.45;
           }
         },
         playClick: () => {
@@ -1004,6 +1013,7 @@
 
           // win.mp3를 처음부터 재생 (실패 시 원인을 토스트로 표시)
           winAudio.muted = false;
+          winAudio.volume = 0.45;
           winAudio.currentTime = 0;
           const p = winAudio.play();
           if (p && typeof p.catch === 'function') {
