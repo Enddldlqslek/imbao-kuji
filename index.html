@@ -1864,7 +1864,13 @@
       if (tabName === 'board') renderBoard();
       if (tabName === 'draw') renderDrawSetup();
       if (tabName === 'mission') renderMissionTab();
-      if (tabName === 'inbox') renderInbox();
+      if (tabName === 'inbox') {
+        // 모바일 메모리(VRAM) 튕김 방지: 보관함 진입 시 이전 뽑기 캔버스/임시 데이터 정리
+        ConfettiFX.stop();
+        drawSession.queue = [];
+        drawSession.results = [];
+        renderInbox(true);
+      }
       if (tabName === 'settings') renderSettings();
     }
 
@@ -3234,6 +3240,21 @@
     let activeDetailInboxId = null;
     let inboxDisplayLimit = 15; // 메모리 과부하(튕김) 방지: 한 번에 15개씩 렌더링
 
+    // 보관함 상위상 정렬 우선순위 계산 (낮을수록 상위)
+    function getInboxSortRank(item) {
+      if (item.isLastOne || (item.grade || '').includes('라스트원')) return 0;
+      const g = (item.grade || '').trim().toUpperCase();
+      if (g.startsWith('A')) return 1;
+      if (g.startsWith('B')) return 2;
+      if (g.startsWith('C')) return 3;
+      if (g.startsWith('D')) return 4;
+      if (g.startsWith('E')) return 5;
+      if (g.startsWith('F')) return 6;
+      if (g.startsWith('G')) return 7;
+      if (item.highlight) return 1.5;
+      return 10;
+    }
+
     function updateInboxBadge() {
       const badge = document.getElementById('nav-inbox-badge');
       if (!badge) return;
@@ -3252,11 +3273,22 @@
           : 'inbox-filter-btn px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-slate-300 text-xs font-bold transition';
       });
 
-      const filtered = state.inbox.filter(item => {
-        if (currentInboxFilter === 'unused') return !item.used;
-        if (currentInboxFilter === 'used') return !!item.used;
-        return true;
-      });
+      const filtered = state.inbox
+        .filter(item => {
+          if (currentInboxFilter === 'unused') return !item.used;
+          if (currentInboxFilter === 'used') return !!item.used;
+          return true;
+        })
+        .slice()
+        .sort((a, b) => {
+          // 1) 미사용(사용가능) 우선
+          if (!!a.used !== !!b.used) return a.used ? 1 : -1;
+          // 2) 상위상 등급 순서 (라스트원 > A > B > C > D > E > F > 기타)
+          const rankDiff = getInboxSortRank(a) - getInboxSortRank(b);
+          if (rankDiff !== 0) return rankDiff;
+          // 3) 동일 등급은 기존 순서(최신순) 유지
+          return 0;
+        });
 
       document.getElementById('inbox-total-count').textContent = state.inbox.length;
       const listEl = document.getElementById('inbox-list');
