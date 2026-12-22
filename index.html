@@ -2987,7 +2987,7 @@
               if (added === files.length) {
                 showToast(`바코드 사진 ${added}장이 추가되었습니다.`);
               }
-            }, 480, 0.62);
+            }, 900, 0.85);
           });
           giftFileInput.value = '';
         });
@@ -3098,17 +3098,7 @@
         document.getElementById('edit-lastone-gift-preview').innerHTML = `<img src="${dataUrl}" alt="바코드 미리보기" class="w-full h-full object-cover" />`;
         document.getElementById('btn-clear-lastone-gift').classList.remove('hidden');
         showToast('라스트원상 바코드 사진이 등록되었습니다.');
-      }, 480, 0.62);
-    });
-
-    document.getElementById('edit-lastone-gift-file').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      handleImageUpload(file, (dataUrl) => {
-        document.getElementById('edit-lastone-gift-url').value = dataUrl;
-        document.getElementById('edit-lastone-gift-preview').innerHTML = `<img src="${dataUrl}" alt="바코드 미리보기" class="w-full h-full object-cover" />`;
-        document.getElementById('btn-clear-lastone-gift').classList.remove('hidden');
-        showToast('라스트원상 바코드 사진이 등록되었습니다.');
-      }, 720, 0.78);
+      }, 900, 0.85);
     });
 
     document.getElementById('btn-clear-lastone-gift').addEventListener('click', () => {
