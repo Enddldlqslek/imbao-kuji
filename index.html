@@ -2675,7 +2675,7 @@
           badgeTop.classList.add('hidden');
           subText.textContent = '';
 
-          const isFail = (ticket.grade || '').includes('꽝') || ticket.keepInInbox === false;
+          const isFail = (ticket.grade || '').includes('꽝') || (ticket.name || '').includes('꽝');
           if (isFail) {
             SoundEngine.playFailBGM();
           } else {
@@ -2755,6 +2755,7 @@
             // 최종 단계에 도달했을 때도 바로 결과를 노출하지 않고, 다음 등급으로 올라갈 수 있다는 희망감(서스펜스)을 줌
             const isFinalStep = i === totalSteps;
             const gradeUpper = (stepItem.grade || '').toUpperCase();
+            const isFStage = gradeUpper.startsWith('F');
             const isEStage = gradeUpper.startsWith('E');
             const isDStage = gradeUpper.startsWith('D');
             const isUpperTier = stepItem.highlight || gradeUpper.startsWith('C') || gradeUpper.startsWith('B') || gradeUpper.startsWith('A');
@@ -2766,8 +2767,8 @@
               const susId = setTimeout(() => {
                 cardBody.classList.remove('animate-evolve-pop');
                 cardBody.classList.add('animate-suspense');
-                if (isFinalStep || isUpperTier || isDStage || isEStage) {
-                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage || isEStage ? 1.8 : 0.9, ratio);
+                if (isFinalStep || isUpperTier || isDStage || isEStage || isFStage) {
+                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage || isEStage || isFStage ? 1.8 : 0.9, ratio);
                 }
                 triggerVibrate([35, 30, 35, 30]);
               }, susDelay);
@@ -2777,22 +2778,23 @@
           evolveTimers.push(tId);
 
           const stepGradeUpper = (stepItem.grade || '').toUpperCase();
+          const isFStage = stepGradeUpper.startsWith('F');
           const isEStage = stepGradeUpper.startsWith('E');
           const isDStage = stepGradeUpper.startsWith('D');
           const isHighStep = stepItem.highlight || stepGradeUpper.startsWith('C') || stepGradeUpper.startsWith('B') || stepGradeUpper.startsWith('A');
           const isFinalStep = i === totalSteps;
 
           if (isFinalStep) {
-            // 최종 등급 도착 후 결과 공개 전 대기 시간 (B상→A상, C상→B상, D상→C상, E상→D상 여지 부여)
+            // 최종 등급 도착 후 결과 공개 전 대기 시간 (B상→A상, C상→B상, D상→C상, E상→D상, F상→E상 여지 부여)
             if (stepItem.isLastOne || stepGradeUpper.startsWith('A')) {
               elapsed += 950;
-            } else if (isHighStep || isDStage || isEStage) {
+            } else if (isHighStep || isDStage || isEStage || isFStage) {
               elapsed += 2200;
             } else {
               elapsed += 1200;
             }
           } else {
-            elapsed += (isHighStep || isDStage || isEStage ? 2200 : 880);
+            elapsed += (isHighStep || isDStage || isEStage || isFStage ? 2200 : 880);
           }
         }
       }
