@@ -853,37 +853,17 @@
         setEnabled: (v) => { enabled = !!v; },
         unlock: () => {
           const c = getCtx();
-          // 모바일 브라우저 자동재생 차단 해제: winAudio / failAudio / normalAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
+          // ON 버튼 클릭 시 bgm.mp3 외의 다른 음원이 동시에 재생되는 현상 방지:
+          // play() 대신 load()로 미리 로딩만 수행
           [winAudio, failAudio, normalAudio].forEach((aud, idx) => {
             const targetVol = idx === 1 ? 0.5 : 0.45;
             try {
-              aud.muted = true;
-              aud.volume = 0;
-              const p = aud.play();
-              if (p && typeof p.then === 'function') {
-                p.then(() => {
-                  aud.pause();
-                  aud.currentTime = 0;
-                  aud.muted = false;
-                  aud.volume = targetVol;
-                }).catch(() => {
-                  aud.pause();
-                  aud.currentTime = 0;
-                  aud.muted = false;
-                  aud.volume = targetVol;
-                });
-              } else {
-                aud.pause();
-                aud.currentTime = 0;
-                aud.muted = false;
-                aud.volume = targetVol;
-              }
-            } catch (e) {
               aud.pause();
               aud.currentTime = 0;
               aud.muted = false;
               aud.volume = targetVol;
-            }
+              aud.load();
+            } catch (e) {}
           });
         },
         playClick: () => {
