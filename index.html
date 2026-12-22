@@ -818,6 +818,10 @@
       failAudio.loop = false; // 반복 없이 딱 1번만 재생
       failAudio.volume = 0.5;
       failAudio.preload = 'auto';
+      const normalAudio = new Audio('./normal.mp3');
+      normalAudio.loop = false; // 반복 없이 딱 1번만 재생
+      normalAudio.volume = 0.45;
+      normalAudio.preload = 'auto';
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -849,9 +853,9 @@
         setEnabled: (v) => { enabled = !!v; },
         unlock: () => {
           const c = getCtx();
-          // 모바일 브라우저 자동재생 차단 해제: winAudio / failAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
-          [winAudio, failAudio].forEach((aud, idx) => {
-            const targetVol = idx === 0 ? 0.45 : 0.5;
+          // 모바일 브라우저 자동재생 차단 해제: winAudio / failAudio / normalAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
+          [winAudio, failAudio, normalAudio].forEach((aud, idx) => {
+            const targetVol = idx === 1 ? 0.5 : 0.45;
             try {
               aud.muted = true;
               aud.volume = 0;
@@ -1014,6 +1018,8 @@
           ambientAudio.pause();
           failAudio.pause();
           failAudio.currentTime = 0;
+          normalAudio.pause();
+          normalAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (!enabled) return;
 
@@ -1035,6 +1041,8 @@
           ambientAudio.pause();
           winAudio.pause();
           winAudio.currentTime = 0;
+          normalAudio.pause();
+          normalAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (!enabled) return;
 
@@ -1048,6 +1056,27 @@
             });
           }
         },
+        // 일반 당첨(상위상·꽝 제외) 시 전용 음원 (normal.mp3) 1회만 재생 후 종료
+        playNormalBGM: () => {
+          if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
+          ambientAudio.pause();
+          winAudio.pause();
+          winAudio.currentTime = 0;
+          failAudio.pause();
+          failAudio.currentTime = 0;
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          if (!enabled) return;
+
+          normalAudio.muted = false;
+          normalAudio.volume = 0.45;
+          normalAudio.currentTime = 0;
+          const p = normalAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch((err) => {
+              console.warn('normal.mp3 재생 실패:', err);
+            });
+          }
+        },
         stopBGM: () => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
           ambientAudio.pause();
@@ -1055,6 +1084,8 @@
           winAudio.currentTime = 0;
           failAudio.pause();
           failAudio.currentTime = 0;
+          normalAudio.pause();
+          normalAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
         }
       };
@@ -2648,7 +2679,7 @@
           if (isFail) {
             SoundEngine.playFailBGM();
           } else {
-            SoundEngine.playNormalReveal();
+            SoundEngine.playNormalBGM();
           }
           triggerVibrate([40, 30, 50]);
         }
