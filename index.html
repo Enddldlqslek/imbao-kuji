@@ -806,12 +806,14 @@
       let ctx = null;
       let bgmTimer = null;
       let savedBgmTime = 0; // 멈춘 위치 기억용
-      const ambientAudio = new Audio('bgm.mp3');
+      const ambientAudio = new Audio('./bgm.mp3');
       ambientAudio.loop = true;
       ambientAudio.volume = 0.28;
-      const winAudio = new Audio('win.mp3');
+      ambientAudio.preload = 'auto';
+      const winAudio = new Audio('./win.mp3');
       winAudio.loop = true;
       winAudio.volume = 0.45;
+      winAudio.preload = 'auto';
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -845,6 +847,26 @@
           const c = getCtx();
           if (c && c.state === 'suspended') {
             c.resume().catch(() => {});
+          }
+          // 모바일 브라우저 자동재생 차단 해제: winAudio를 무음으로 짧게 재생 후 즉시 정지
+          try {
+            winAudio.muted = true;
+            const p = winAudio.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                winAudio.pause();
+                winAudio.currentTime = 0;
+                winAudio.muted = false;
+              }).catch(() => {
+                winAudio.muted = false;
+              });
+            } else {
+              winAudio.pause();
+              winAudio.currentTime = 0;
+              winAudio.muted = false;
+            }
+          } catch (e) {
+            winAudio.muted = false;
           }
         },
         playClick: () => {
@@ -981,8 +1003,10 @@
           if (!enabled) return;
 
           // win.mp3가 있으면 처음부터 재생하고, 없거나 재생 실패 시 기존 합성 BGM으로 대체
+          winAudio.muted = false;
           winAudio.currentTime = 0;
-          winAudio.play().catch(() => {
+          winAudio.play().catch((err) => {
+            console.warn('win.mp3 재생 실패:', err);
             const melody = [
               659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
               659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
@@ -2283,6 +2307,14 @@
         };
       }
 
+      // 강제 종료/새로고침 시 티켓 증발 방지: 뽑기 시작 시점에 history 및 보관함에 즉시 일괄 기록
+      for (const t of picked) {
+        recordTicketHistory(t);
+      }
+      if (drawSession.pendingLastOne) {
+        recordTicketHistory(drawSession.pendingLastOne);
+      }
+
       saveState();
 
       SoundEngine.stopBGM(); // 티켓 뽑기/개봉 중에는 평상시 BGM 끄기
@@ -2401,7 +2433,6 @@
       document.getElementById('tear-handle').style.opacity = '0';
 
       const ticket = drawSession.queue[drawSession.currentIndex];
-      recordTicketHistory(ticket);
       drawSession.results.push(ticket);
 
       setTimeout(() => {
@@ -2731,7 +2762,6 @@
       } else if (drawSession.pendingLastOne) {
         const lo = drawSession.pendingLastOne;
         drawSession.pendingLastOne = null;
-        recordTicketHistory(lo);
         drawSession.results.push(lo);
         showRevealOverlay(lo);
       } else {
@@ -2756,13 +2786,11 @@
       SoundEngine.stopBGM();
       for (let i = drawSession.currentIndex; i < drawSession.queue.length; i++) {
         const t = drawSession.queue[i];
-        recordTicketHistory(t);
         drawSession.results.push(t);
       }
       if (drawSession.pendingLastOne) {
         const lo = drawSession.pendingLastOne;
         drawSession.pendingLastOne = null;
-        recordTicketHistory(lo);
         drawSession.results.push(lo);
       }
       drawSession.currentIndex = drawSession.queue.length;
