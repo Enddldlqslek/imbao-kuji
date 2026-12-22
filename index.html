@@ -966,7 +966,12 @@
           if (savedBgmTime > 0 && ambientAudio.currentTime === 0) {
             try { ambientAudio.currentTime = savedBgmTime; } catch (e) {}
           }
-          ambientAudio.play().catch(() => {});
+          const p = ambientAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch((err) => {
+              console.warn('bgm.mp3 재생 실패:', err);
+            });
+          }
         },
         // 상위상/라스트원상 당첨 시 신나고 풍성하게 이어지는 크리스마스 파티 BGM (win.mp3 우선 재생)
         startHighTierBGM: (isLastOne = false) => {
