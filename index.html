@@ -814,6 +814,10 @@
       winAudio.loop = true;
       winAudio.volume = 0.45;
       winAudio.preload = 'auto';
+      const failAudio = new Audio('./fail.mp3');
+      failAudio.loop = false; // 반복 없이 딱 1번만 재생
+      failAudio.volume = 0.5;
+      failAudio.preload = 'auto';
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -845,38 +849,38 @@
         setEnabled: (v) => { enabled = !!v; },
         unlock: () => {
           const c = getCtx();
-          if (c && c.state === 'suspended') {
-            c.resume().catch(() => {});
-          }
-          // 모바일 브라우저 자동재생 차단 해제: winAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
-          try {
-            winAudio.muted = true;
-            winAudio.volume = 0;
-            const p = winAudio.play();
-            if (p && typeof p.then === 'function') {
-              p.then(() => {
-                winAudio.pause();
-                winAudio.currentTime = 0;
-                winAudio.muted = false;
-                winAudio.volume = 0.45;
-              }).catch(() => {
-                winAudio.pause();
-                winAudio.currentTime = 0;
-                winAudio.muted = false;
-                winAudio.volume = 0.45;
-              });
-            } else {
-              winAudio.pause();
-              winAudio.currentTime = 0;
-              winAudio.muted = false;
-              winAudio.volume = 0.45;
+          // 모바일 브라우저 자동재생 차단 해제: winAudio / failAudio는 볼륨 0 + 무음 상태로 잠금만 풀고 즉시 정지
+          [winAudio, failAudio].forEach((aud, idx) => {
+            const targetVol = idx === 0 ? 0.45 : 0.5;
+            try {
+              aud.muted = true;
+              aud.volume = 0;
+              const p = aud.play();
+              if (p && typeof p.then === 'function') {
+                p.then(() => {
+                  aud.pause();
+                  aud.currentTime = 0;
+                  aud.muted = false;
+                  aud.volume = targetVol;
+                }).catch(() => {
+                  aud.pause();
+                  aud.currentTime = 0;
+                  aud.muted = false;
+                  aud.volume = targetVol;
+                });
+              } else {
+                aud.pause();
+                aud.currentTime = 0;
+                aud.muted = false;
+                aud.volume = targetVol;
+              }
+            } catch (e) {
+              aud.pause();
+              aud.currentTime = 0;
+              aud.muted = false;
+              aud.volume = targetVol;
             }
-          } catch (e) {
-            winAudio.pause();
-            winAudio.currentTime = 0;
-            winAudio.muted = false;
-            winAudio.volume = 0.45;
-          }
+          });
         },
         playClick: () => {
           if (!enabled) return;
@@ -1008,6 +1012,8 @@
         startHighTierBGM: (isLastOne = false) => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
           ambientAudio.pause();
+          failAudio.pause();
+          failAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (!enabled) return;
 
@@ -1023,11 +1029,32 @@
             });
           }
         },
+        // 꽝 당첨 시 전용 음원 (fail.mp3) 1회만 재생 후 종료
+        playFailBGM: () => {
+          if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
+          ambientAudio.pause();
+          winAudio.pause();
+          winAudio.currentTime = 0;
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          if (!enabled) return;
+
+          failAudio.muted = false;
+          failAudio.volume = 0.5;
+          failAudio.currentTime = 0;
+          const p = failAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch((err) => {
+              console.warn('fail.mp3 재생 실패:', err);
+            });
+          }
+        },
         stopBGM: () => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
           ambientAudio.pause();
           winAudio.pause();
           winAudio.currentTime = 0;
+          failAudio.pause();
+          failAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
         }
       };
@@ -2617,7 +2644,12 @@
           badgeTop.classList.add('hidden');
           subText.textContent = '';
 
-          SoundEngine.playNormalReveal();
+          const isFail = (ticket.grade || '').includes('꽝') || ticket.keepInInbox === false;
+          if (isFail) {
+            SoundEngine.playFailBGM();
+          } else {
+            SoundEngine.playNormalReveal();
+          }
           triggerVibrate([40, 30, 50]);
         }
 
@@ -2692,6 +2724,7 @@
             // 최종 단계에 도달했을 때도 바로 결과를 노출하지 않고, 다음 등급으로 올라갈 수 있다는 희망감(서스펜스)을 줌
             const isFinalStep = i === totalSteps;
             const gradeUpper = (stepItem.grade || '').toUpperCase();
+            const isEStage = gradeUpper.startsWith('E');
             const isDStage = gradeUpper.startsWith('D');
             const isUpperTier = stepItem.highlight || gradeUpper.startsWith('C') || gradeUpper.startsWith('B') || gradeUpper.startsWith('A');
             const isLastOneStage = !!stepItem.isLastOne;
@@ -2702,8 +2735,8 @@
               const susId = setTimeout(() => {
                 cardBody.classList.remove('animate-evolve-pop');
                 cardBody.classList.add('animate-suspense');
-                if (isFinalStep || isUpperTier || isDStage) {
-                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage ? 1.8 : 0.9, ratio);
+                if (isFinalStep || isUpperTier || isDStage || isEStage) {
+                  SoundEngine.playSuspenseCharge(isUpperTier || isDStage || isEStage ? 1.8 : 0.9, ratio);
                 }
                 triggerVibrate([35, 30, 35, 30]);
               }, susDelay);
@@ -2713,21 +2746,22 @@
           evolveTimers.push(tId);
 
           const stepGradeUpper = (stepItem.grade || '').toUpperCase();
+          const isEStage = stepGradeUpper.startsWith('E');
           const isDStage = stepGradeUpper.startsWith('D');
           const isHighStep = stepItem.highlight || stepGradeUpper.startsWith('C') || stepGradeUpper.startsWith('B') || stepGradeUpper.startsWith('A');
           const isFinalStep = i === totalSteps;
 
           if (isFinalStep) {
-            // 최종 등급 도착 후 결과 공개 전 대기 시간 (B상→A상, C상→B상, D상→C상 여지 부여)
+            // 최종 등급 도착 후 결과 공개 전 대기 시간 (B상→A상, C상→B상, D상→C상, E상→D상 여지 부여)
             if (stepItem.isLastOne || stepGradeUpper.startsWith('A')) {
               elapsed += 950;
-            } else if (isHighStep || isDStage) {
+            } else if (isHighStep || isDStage || isEStage) {
               elapsed += 2200;
             } else {
               elapsed += 1200;
             }
           } else {
-            elapsed += (isHighStep || isDStage ? 2200 : 880);
+            elapsed += (isHighStep || isDStage || isEStage ? 2200 : 880);
           }
         }
       }
