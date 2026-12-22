@@ -365,15 +365,18 @@
             </div>
 
             <!-- 1장 / 다중 선택 모드 -->
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-mode-single" type="button" class="rounded-xl border-2 border-gold-400 bg-gold-500/15 py-2 text-xs font-black text-white active:scale-95 transition">
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <button id="btn-mode-single" type="button" class="rounded-xl border-2 border-gold-400 bg-gold-500/15 py-2.5 text-sm font-black text-white active:scale-95 transition flex items-center justify-center">
                 1장 뽑기
               </button>
-              <div id="custom-count-box" class="rounded-xl border-2 border-navy-700 bg-navy-800 px-2 py-1 flex items-center justify-between gap-1">
-                <button id="btn-count-minus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition">-</button>
-                <input id="input-custom-count" type="number" min="1" value="1" inputmode="numeric" class="w-10 bg-transparent text-center text-xs font-black text-gold-400 outline-none" />
-                <button id="btn-count-plus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition">+</button>
-                <button id="btn-count-max" type="button" class="px-1.5 h-7 rounded-lg bg-gold-500/20 text-gold-400 text-[10px] font-black active:scale-95 transition">MAX</button>
+              <div id="custom-count-box" class="relative rounded-xl rounded-t-none border-2 border-navy-700 bg-navy-800 px-2 py-2 flex items-center justify-between gap-1">
+                <span class="absolute -top-[16px] -left-[2px] -right-[2px] py-[3px] rounded-t-lg bg-orange-500 text-white text-[9px] font-black leading-none text-center whitespace-nowrap">
+                  여러 장 뽑기
+                </span>
+                <button id="btn-count-minus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition flex-shrink-0">-</button>
+                <input id="input-custom-count" type="number" min="1" value="1" inputmode="numeric" class="w-9 bg-transparent text-center text-sm font-black text-gold-400 outline-none" />
+                <button id="btn-count-plus" type="button" class="w-7 h-7 rounded-lg bg-navy-950 text-white text-xs font-black active:scale-95 transition flex-shrink-0">+</button>
+                <button id="btn-count-max" type="button" class="px-2 h-7 rounded-lg bg-gold-500/20 text-gold-400 text-[10px] font-black active:scale-95 transition flex-shrink-0">MAX</button>
               </div>
             </div>
 
@@ -403,7 +406,6 @@
         <!-- 티켓 개봉(뜯기) 화면 -->
         <div id="draw-active-view" class="hidden flex-1 flex flex-col justify-between py-2 space-y-4">
           <div class="flex items-center justify-between">
-            <button id="btn-home-from-draw" type="button" class="px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-xs font-bold text-slate-300 active:scale-95 transition">← 홈으로</button>
             <div class="text-xs font-black text-gold-400">
               <span id="ticket-progress-current">1</span> / <span id="ticket-progress-total">1</span>장
             </div>
@@ -690,9 +692,6 @@
         <button id="btn-reveal-next" type="button" class="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-400 to-neon-coral text-navy-950 font-black text-base shadow-xl active:scale-95 transition">
           다음 티켓 뜯기
         </button>
-        <button id="btn-reveal-home" type="button" class="mt-2.5 w-full py-2.5 rounded-2xl bg-navy-800/90 border border-navy-700 text-slate-200 font-bold text-xs active:scale-95 transition">
-          홈으로 바로 가기
-        </button>
       </div>
     </div>
 
@@ -810,6 +809,9 @@
       const ambientAudio = new Audio('bgm.mp3');
       ambientAudio.loop = true;
       ambientAudio.volume = 0.28;
+      const winAudio = new Audio('win.mp3');
+      winAudio.loop = true;
+      winAudio.volume = 0.45;
       function getCtx() {
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -960,47 +962,53 @@
         // 평상시 웹 크리스마스 BGM (GitHub에 업로드한 bgm.mp3 재생 - 끊겼던 부분부터 이어서 재생)
         startAmbientBGM: () => {
           if (!enabled) return;
-          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-          if (savedBgmTime > 0 && Math.abs(ambientAudio.currentTime - savedBgmTime) > 0.5) {
+          if (!ambientAudio.paused) return;
+          if (savedBgmTime > 0 && ambientAudio.currentTime === 0) {
             try { ambientAudio.currentTime = savedBgmTime; } catch (e) {}
           }
           ambientAudio.play().catch(() => {});
         },
-        // 상위상/라스트원상 당첨 시 신나고 풍성하게 이어지는 크리스마스 파티 BGM
+        // 상위상/라스트원상 당첨 시 신나고 풍성하게 이어지는 크리스마스 파티 BGM (win.mp3 우선 재생)
         startHighTierBGM: (isLastOne = false) => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
           ambientAudio.pause();
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
           if (!enabled) return;
-          const melody = [
-            659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
-            659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
-            698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
-            783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0
-          ];
-          const bass = [261.63, 261.63, 349.23, 261.63, 349.23, 261.63, 392.00, 261.63];
-          let step = 0;
-          const tempo = isLastOne ? 165 : 185;
-          bgmTimer = setInterval(() => {
-            if (!enabled) return;
-            const idx = step % melody.length;
-            const freq = melody[idx];
-            if (freq > 0) {
-              // 멜로디와 3도/옥타브 화음이 길게 이어지며 풍성하게 울림
-              playTone(freq, 0.48, 'triangle', 0.052, 0);
-              playTone(freq * 2, 0.42, 'sine', 0.018, 0.02);
-            }
-            if (idx % 4 === 0) {
-              const bFreq = bass[Math.floor(idx / 4) % bass.length];
-              playTone(bFreq, 0.95, 'triangle', 0.028, 0);
-              playTone(bFreq * 1.25, 0.90, 'sine', 0.016, 0);
-            }
-            step++;
-          }, tempo);
+
+          // win.mp3가 있으면 처음부터 재생하고, 없거나 재생 실패 시 기존 합성 BGM으로 대체
+          winAudio.currentTime = 0;
+          winAudio.play().catch(() => {
+            const melody = [
+              659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
+              659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+              698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
+              783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0
+            ];
+            const bass = [261.63, 261.63, 349.23, 261.63, 349.23, 261.63, 392.00, 261.63];
+            let step = 0;
+            const tempo = isLastOne ? 165 : 185;
+            bgmTimer = setInterval(() => {
+              if (!enabled) return;
+              const idx = step % melody.length;
+              const freq = melody[idx];
+              if (freq > 0) {
+                playTone(freq, 0.48, 'triangle', 0.052, 0);
+                playTone(freq * 2, 0.42, 'sine', 0.018, 0.02);
+              }
+              if (idx % 4 === 0) {
+                const bFreq = bass[Math.floor(idx / 4) % bass.length];
+                playTone(bFreq, 0.95, 'triangle', 0.028, 0);
+                playTone(bFreq * 1.25, 0.90, 'sine', 0.016, 0);
+              }
+              step++;
+            }, tempo);
+          });
         },
         stopBGM: () => {
           if (!ambientAudio.paused) savedBgmTime = ambientAudio.currentTime;
           ambientAudio.pause();
+          winAudio.pause();
+          winAudio.currentTime = 0;
           if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
         }
       };
@@ -2735,9 +2743,6 @@
       switchTab('board');
       SoundEngine.startAmbientBGM();
     }
-
-    document.getElementById('btn-reveal-home').addEventListener('click', goHomeAndCleanup);
-    document.getElementById('btn-home-from-draw').addEventListener('click', goHomeAndCleanup);
 
     // 결과 모아보기 (남은 티켓 일괄 개봉)
     document.getElementById('btn-skip-all').addEventListener('click', () => {
