@@ -3232,6 +3232,7 @@
      *************************************************************************/
     let currentInboxFilter = 'all';
     let activeDetailInboxId = null;
+    let inboxDisplayLimit = 15; // 메모리 과부하(튕김) 방지: 한 번에 15개씩 렌더링
 
     function updateInboxBadge() {
       const badge = document.getElementById('nav-inbox-badge');
@@ -3239,8 +3240,9 @@
       badge.classList.add('hidden');
     }
 
-    function renderInbox() {
+    function renderInbox(resetLimit = false) {
       if (!Array.isArray(state.inbox)) state.inbox = [];
+      if (resetLimit) inboxDisplayLimit = 15;
       updateInboxBadge();
 
       document.querySelectorAll('.inbox-filter-btn').forEach(btn => {
@@ -3270,10 +3272,13 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map(item => {
+      const visibleItems = filtered.slice(0, inboxDisplayLimit);
+      const hasMore = filtered.length > visibleItems.length;
+
+      listEl.innerHTML = visibleItems.map(item => {
         const s = getTierStyle(item.grade, item.highlight, item.isLastOne);
         const imgHtml = item.image
-          ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
+          ? `<img src="${escapeHtml(item.image)}" loading="lazy" decoding="async" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
           : `<span class="text-xs font-black ${s.text}">${escapeHtml(item.grade)}</span>`;
         return `
           <button type="button" data-inbox-id="${escapeHtml(item.id)}" class="inbox-item-card w-full text-left rounded-2xl p-3 border ${item.used ? 'border-navy-800 bg-navy-900/50 opacity-55' : s.border + ' bg-navy-900'} flex items-center gap-3 active:scale-[0.98] transition">
@@ -3293,11 +3298,23 @@
             <div class="text-[11px] font-black text-gold-400 flex-shrink-0 pr-1">보기 ›</div>
           </button>
         `;
-      }).join('');
+      }).join('') + (hasMore ? `
+        <button id="btn-inbox-load-more" type="button" class="w-full py-3 rounded-2xl bg-navy-800 border border-navy-700 text-xs font-black text-gold-400 active:scale-95 transition">
+          더 보기 (${visibleItems.length} / ${filtered.length})
+        </button>
+      ` : '');
 
       listEl.querySelectorAll('.inbox-item-card').forEach(btn => {
         btn.addEventListener('click', () => openInboxDetail(btn.dataset.inboxId));
       });
+
+      const loadMoreBtn = document.getElementById('btn-inbox-load-more');
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', () => {
+          inboxDisplayLimit += 15;
+          renderInbox(false);
+        });
+      }
     }
 
     function openInboxDetail(inboxId) {
@@ -3339,7 +3356,7 @@
     document.querySelectorAll('.inbox-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         currentInboxFilter = btn.dataset.inboxFilter;
-        renderInbox();
+        renderInbox(true);
       });
     });
 
