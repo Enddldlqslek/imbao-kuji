@@ -409,7 +409,6 @@
             <div class="text-xs font-black text-gold-400">
               <span id="ticket-progress-current">1</span> / <span id="ticket-progress-total">1</span>장
             </div>
-            <button id="btn-skip-all" type="button" class="px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-xs font-bold text-neon-blue active:scale-95 transition">결과 모아보기</button>
           </div>
 
           <!-- 티켓 스테이지 -->
@@ -1509,9 +1508,10 @@
           try {
             let fullPayload = '';
             if (data && data.isChunked && data.chunkCount > 0) {
+              const prefix = data.chunkPrefix || 'chunk_';
               const chunkDocs = await Promise.all(
                 Array.from({ length: data.chunkCount }, (_, i) =>
-                  fsDb.collection('imbao_app_chunks').doc(`chunk_${i}`).get()
+                  fsDb.collection('imbao_app_chunks').doc(`${prefix}${i}`).get()
                 )
               );
               const parts = [];
@@ -1519,7 +1519,11 @@
                 if (!cDoc.exists) {
                   throw new Error('청크 조각을 불러오지 못했습니다.');
                 }
-                parts.push(cDoc.data().data || '');
+                const cData = cDoc.data();
+                if (!cData || typeof cData.data !== 'string') {
+                  throw new Error('청크 데이터가 비어 있거나 손상되었습니다.');
+                }
+                parts.push(cData.data);
               }
               fullPayload = parts.join('');
             } else if (data && data.payload) {
@@ -1527,7 +1531,12 @@
             }
 
             if (fullPayload) {
-              const parsed = JSON.parse(fullPayload);
+              const trimmed = fullPayload.trim();
+              if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) {
+                console.warn('Firestore payload incomplete, skipping parse.');
+                return;
+              }
+              const parsed = JSON.parse(trimmed);
               if (parsed && Array.isArray(parsed.sets) && parsed.sets.length > 0) {
                 isApplyingRemote = true;
                 state.sets = parsed.sets;
@@ -1606,10 +1615,13 @@
           chunks.push(payload.slice(i, i + CHUNK_SIZE));
         }
 
+        // 저장마다 고유 prefix를 사용해 다른 클라이언트가 읽는 도중 덮어씌워지는(잘리는) 현상 방지
+        const chunkPrefix = `chunk_${Date.now()}_`;
+
         // 모든 청크 문서를 먼저 병렬 저장한 뒤, 메타데이터(shared_state)를 마지막에 갱신해 깨짐 방지
         Promise.all(
           chunks.map((chunkStr, i) =>
-            fsDb.collection('imbao_app_chunks').doc(`chunk_${i}`).set({
+            fsDb.collection('imbao_app_chunks').doc(`${chunkPrefix}${i}`).set({
               index: i,
               data: chunkStr,
               updatedAt: Date.now()
@@ -1619,6 +1631,7 @@
           return fsDb.collection('imbao_app').doc('shared_state').set({
             isChunked: true,
             chunkCount: chunks.length,
+            chunkPrefix,
             payload: '',
             updatedAt: Date.now()
           });
@@ -2819,24 +2832,6 @@
       switchTab('board');
       SoundEngine.startAmbientBGM();
     }
-
-    // 결과 모아보기 (남은 티켓 일괄 개봉)
-    document.getElementById('btn-skip-all').addEventListener('click', () => {
-      clearEvolveTimers();
-      ConfettiFX.stop();
-      SoundEngine.stopBGM();
-      for (let i = drawSession.currentIndex; i < drawSession.queue.length; i++) {
-        const t = drawSession.queue[i];
-        drawSession.results.push(t);
-      }
-      if (drawSession.pendingLastOne) {
-        const lo = drawSession.pendingLastOne;
-        drawSession.pendingLastOne = null;
-        drawSession.results.push(lo);
-      }
-      drawSession.currentIndex = drawSession.queue.length;
-      showSummaryView();
-    });
 
     function showSummaryView() {
       document.getElementById('draw-setup-view').classList.add('hidden');
