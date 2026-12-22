@@ -3237,13 +3237,7 @@
     function updateInboxBadge() {
       const badge = document.getElementById('nav-inbox-badge');
       if (!badge) return;
-      const unusedCount = (state.inbox || []).filter(item => !item.used).length;
-      if (unusedCount > 0) {
-        badge.textContent = unusedCount > 99 ? '99+' : unusedCount;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      badge.classList.add('hidden');
     }
 
     function renderInbox() {
